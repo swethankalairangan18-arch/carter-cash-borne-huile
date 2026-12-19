@@ -740,25 +740,110 @@ body {
   letter-spacing: 0;
 }
 
+/* Onglets de filtrage par région (Toutes, Françaises, Asiatiques, Allemandes, Europe, Américaines) */
+.region-filter-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.region-pill {
+  background: rgba(20, 21, 25, 0.78);
+  border: 1.5px solid #636872;
+  color: #e4e7ed;
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 700;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+
+.region-pill:hover {
+  border-color: var(--cc-yellow);
+}
+
+.region-pill.active {
+  background: var(--cc-red);
+  border-color: #ffffff;
+  color: #ffffff;
+}
+
+.region-pill.custom-pill {
+  margin-left: auto;
+  background: var(--cc-navy);
+  border-color: var(--cc-yellow);
+  color: var(--cc-yellow);
+}
+
+/* Panneau véhicule personnalisé (toute marque / modèle / année rare 1970–2026) */
+.custom-vehicle-form {
+  background: rgba(20, 21, 25, 0.9);
+  border: 2px solid var(--cc-yellow-border);
+  border-radius: 12px;
+  padding: 16px 18px;
+  color: #ffffff;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.custom-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.custom-field label {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--cc-yellow);
+  text-transform: uppercase;
+}
+
+.custom-field input,
+.custom-field select {
+  height: 38px;
+  border-radius: 7px;
+  border: 1.5px solid #6e737d;
+  background: #f4f5f7;
+  color: #1c1e22;
+  padding: 0 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.custom-form-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
 /* Grille Marques */
 .brand-grid {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 9px;
 }
 
 .brand-tile {
   background: linear-gradient(180deg, #f5f6f8 0%, #dfe2e6 100%);
-  border: 2.5px solid #aeb2b9;
-  border-radius: 10px;
-  padding: 16px 10px;
+  border: 2px solid #aeb2b9;
+  border-radius: 9px;
+  padding: 10px 6px;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28);
+  gap: 5px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28);
   transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
 }
 
@@ -769,29 +854,30 @@ body {
 }
 
 .brand-badge-emblem {
-  width: 52px;
-  height: 52px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: 'Montserrat', sans-serif;
   font-weight: 900;
-  font-size: 18px;
+  font-size: 14px;
   color: #ffffff;
-  box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.25), 0 3px 6px rgba(0, 0, 0, 0.25);
+  box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.25), 0 2px 5px rgba(0, 0, 0, 0.25);
 }
 
 .brand-tile-name {
   font-family: 'Montserrat', sans-serif;
   font-weight: 900;
-  font-size: 14.5px;
+  font-size: 12px;
   color: #1e2024;
   text-align: center;
+  line-height: 1.1;
 }
 
 .brand-tile-count {
-  font-size: 11.5px;
+  font-size: 10.5px;
   font-weight: 600;
   color: #5c6068;
 }
