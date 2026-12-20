@@ -1,39 +1,32 @@
 // Logique interactive de la borne Carter-Cash Huile Moteur
-// - Sélection par Marque / Modèle / Motorisation (sans immatriculation)
-// - Système de kilométrage avec recommandation automatique de viscosité
-// - Filtre & tri par viscosité, format (5L / 1L), FAP et stock
+// Parcours en 5 étapes sans immatriculation :
+// 1. Marque -> 2. Modèle -> 3. Année -> 4. Carburant -> 5. Cylindrée -> Écran Huile Moteur (Kilométrage + Viscosité)
 
 (function () {
   const DATA = window.CARTER_DATA;
 
-  // État global de l'application
   const state = {
-    view: "oils", // "oils" | "selector"
-    // Véhicule sélectionné par défaut : Citroën C3 Picasso 1.6 HDi 90CV (identique à la photo f4)
-    selectedBrandId: "citroen",
-    selectedModelId: "citroen-c3-picasso",
-    selectedEngineId: "citroen-c3-picasso-e0",
-    customVehicle: null, // { brand, model, engine } si véhicule personnalisé (modèle/année rare)
-    km: 185000,
+    // Ouvre directement sur l'étape 1 (choix de la marque sans plaque)
+    view: "selector", // "selector" | "oils"
+    selectedVehicle: null, // { brand, model, year, fuel, engine }
+    km: 150000,
 
-    // État du sélecteur par modèle (sans plaque)
-    selectorStep: 1, // 1: Marque, 2: Modèle, 3: Motorisation & Km
+    // État du sélecteur 5 étapes
+    selectorStep: 1, // 1: Marque, 2: Modèle, 3: Année, 4: Carburant, 5: Cylindrée
     selectedRegion: "all", // "all" | "france" | "asia" | "germany" | "europe" | "america"
-    showCustomForm: false,
     draftBrandId: null,
     draftModelId: null,
-    draftEngineId: null,
-    draftKm: 150000,
+    draftYear: null,
+    draftFuel: null,
     searchQuery: "",
 
     // Filtres & Tri sur l'écran Huile Moteur
-    selectedViscosity: "ALL", // "ALL" ou "0W20" | "0W30" | "5W30" | "5W40" | "10W40" | "15W40"
+    selectedViscosity: "ALL",
     sortBy: "recommended", // "recommended" | "viscosity" | "price"
     formatFilter: "all", // "all" | "5" | "1" | "fap"
     onlyInStock: false
   };
 
-  // Références DOM
   const els = {
     liveTime: document.getElementById("liveTime"),
     liveDate: document.getElementById("liveDate"),
@@ -86,15 +79,13 @@
   // =========================================================================
   // UTILITAIRES MÉTIER
   // =========================================================================
-  function getSelectedVehicle() {
-    if (state.customVehicle) return state.customVehicle;
-    const brand = DATA.BRANDS.find((b) => b.id === state.selectedBrandId);
+  function getBrand(id) {
+    return DATA.BRANDS.find((b) => b.id === id) || null;
+  }
+
+  function getModel(brand, modelId) {
     if (!brand) return null;
-    const model = brand.models.find((m) => m.id === state.selectedModelId);
-    if (!model) return null;
-    const engine = model.engines.find((e) => e.id === state.selectedEngineId);
-    if (!engine) return null;
-    return { brand, model, engine };
+    return brand.models.find((m) => m.id === modelId) || null;
   }
 
   function formatKm(num) {
@@ -125,6 +116,14 @@
     });
   }
 
+  function isFuelCompatible(oil, engine) {
+    const oilMot = oil.motorisation.toLowerCase();
+    const engFuel = engine.fuel.toLowerCase();
+    if (oilMot === "diesel fap" && !engFuel.includes("diesel")) return false;
+    if (oilMot === "essence / hybride" && engFuel === "diesel") return false;
+    return true;
+  }
+
   function evaluateOilForVehicle(oil, engine, km) {
     const bracket = DATA.getBracketForKm(km);
     const recVisc = engine.recommendedByKm[bracket.id];
@@ -133,7 +132,7 @@
     const normMatch = hasNormMatch(oil, engine);
     const withinKmRange = km >= oil.mileageRange[0] && km <= oil.mileageRange[1];
 
-    let status = "other"; // "ideal" | "compat" | "warn-fap" | "other"
+    let status = "other";
     let badgeText = "";
     let score = 0;
 
@@ -169,7 +168,7 @@
   }
 
   // =========================================================================
-  // GÉNÉRATEURS VISUELS SVG (BIDONS D'HUILE + QR CODES AUTHENTIQUES)
+  // GÉNÉRATEURS VISUELS SVG (BIDONS D'HUILE + QR CODES)
   // =========================================================================
   function renderOilCanSvg(oil) {
     const style = oil.canStyle || "areca-grey";
@@ -197,7 +196,6 @@
       `;
     }
 
-    // Bidon 5 litres réaliste avec poignée intégrée (style Areca / Castrol / Total / Elf)
     const palettes = {
       "areca-grey": { body: "#4b5158", shade: "#363b41", cap: "#17202b", label: "#1d2738", topBand: "#d42027", botBand: "#79b82a", txt: "#ffffff" },
       "areca-silver": { body: "#9aa1aa", shade: "#7d848d", cap: "#1d232b", label: "#1f2a3c", topBand: "#d42027", botBand: "#e0b71f", txt: "#ffffff" },
@@ -213,23 +211,15 @@
 
     return `
       <svg class="oil-can-svg" viewBox="0 0 116 122" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <!-- Bouchon -->
         <rect x="22" y="6" width="18" height="10" rx="2.5" fill="${p.cap}"/>
-        <!-- Corps principal 5L avec poignée latérale découpée -->
         <path d="M20 18 L66 15 C84 14 96 22 99 39 L104 99 C105 110 99 116 89 116 L24 116 C15 116 11 110 11 101 L12 31 C12 23 15 18 20 18 Z" fill="${p.body}" stroke="#22262b" stroke-width="1.6"/>
-        <!-- Ombre relief latérale -->
         <path d="M84 19 C92 22 97 29 99 40 L103 99 C104 108 99 115 90 115 L84 115 Z" fill="${p.shade}" opacity="0.5"/>
-        <!-- Découpe poignée -->
         <path d="M77 32 C85 33 89 40 90 51 L91 66 C91 71 87 74 82 74 C78 74 76 70 76 65 L75 39 C75 34 75 32 77 32 Z" fill="#eceef0" stroke="#2d3138" stroke-width="1.5"/>
-        <!-- Étiquette centrale -->
         <rect x="19" y="38" width="54" height="67" rx="5" fill="${p.label}" stroke="rgba(0,0,0,0.18)" stroke-width="1"/>
-        <!-- Bandeau marque -->
         <rect x="21" y="41" width="50" height="15" rx="3" fill="${p.topBand}"/>
         <text x="46" y="51.5" text-anchor="middle" fill="#ffffff" font-family="Montserrat,sans-serif" font-weight="900" font-size="8.5">${oil.brand.slice(0, 9)}</text>
-        <!-- Référence / gamme -->
         <text x="46" y="67.5" text-anchor="middle" fill="${p.txt}" font-family="Montserrat,sans-serif" font-weight="800" font-size="8.5">${oil.canBadge}</text>
         <text x="46" y="77.5" text-anchor="middle" fill="${p.txt}" opacity="0.82" font-family="Roboto,sans-serif" font-weight="700" font-size="6.8">${oil.canSub}</text>
-        <!-- Bandeau inférieur viscosité + 5L -->
         <rect x="21" y="84" width="50" height="18" rx="3" fill="${p.botBand}"/>
         <text x="41" y="96" text-anchor="middle" fill="#ffffff" font-family="Montserrat,sans-serif" font-weight="900" font-size="10">${oil.viscosity}</text>
         <text x="64" y="96" text-anchor="middle" fill="#ffffff" font-family="Montserrat,sans-serif" font-weight="800" font-size="7.5">5L</text>
@@ -238,7 +228,6 @@
   }
 
   function renderQrSvg(seedStr) {
-    // Génère un QR code matriciel 21x21 déterministe basé sur la référence produit
     let hash = 2166136261;
     for (let i = 0; i < seedStr.length; i++) {
       hash ^= seedStr.charCodeAt(i);
@@ -248,10 +237,7 @@
     let rects = "";
 
     function isFinder(r, c) {
-      const inTL = r < 7 && c < 7;
-      const inTR = r < 7 && c >= size - 7;
-      const inBL = r >= size - 7 && c < 7;
-      return inTL || inTR || inBL;
+      return (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
     }
 
     function drawFinder(ox, oy) {
@@ -268,7 +254,6 @@
     for (let r = 0; r < size; r++) {
       for (let c = 0; c < size; c++) {
         if (isFinder(r, c)) continue;
-        // Zones blanches de séparation autour des carrés de repère
         if ((r === 7 && c < 8) || (c === 7 && r < 8)) continue;
         if ((r === 7 && c >= size - 8) || (c === size - 8 && r < 8)) continue;
         if ((r === size - 8 && c < 8) || (c === 7 && r >= size - 8)) continue;
@@ -284,7 +269,7 @@
   }
 
   // =========================================================================
-  // HORLOGE FRANÇAISE EN DIRECT (BARRE IPAD)
+  // HORLOGE FRANÇAISE EN DIRECT
   // =========================================================================
   function updateClock() {
     const now = new Date();
@@ -300,15 +285,15 @@
   }
 
   // =========================================================================
-  // RENDU EN-TÊTE VÉHICULE + SOUS-BARRE
+  // EN-TÊTE VÉHICULE + CHROME
   // =========================================================================
   function renderHeader() {
-    const sel = getSelectedVehicle();
+    const sel = state.selectedVehicle;
     if (!sel) {
       els.vehicleSummary.innerHTML = `
         <div class="vehicle-empty-state">
-          <div class="vehicle-empty-title">AUCUN VÉHICULE SÉLECTIONNÉ</div>
-          <div class="vehicle-empty-sub">Sélectionnez votre marque et votre modèle sans plaque d'immatriculation</div>
+          <div class="vehicle-empty-title">SÉLECTIONNEZ VOTRE VÉHICULE</div>
+          <div class="vehicle-empty-sub">1. Marque → 2. Modèle → 3. Année → 4. Carburant → 5. Cylindrée</div>
         </div>
       `;
       return;
@@ -343,18 +328,24 @@
       els.subnavTitle.textContent = "HUILE MOTEUR";
       els.stockFilterBtn.classList.remove("dimmed");
     } else {
-      els.subnavTitle.textContent = "CHOISIR PAR MODÈLE (SANS IMMATRICULATION)";
+      const titles = {
+        1: "1. CHOISISSEZ LA MARQUE",
+        2: "2. CHOISISSEZ LE MODÈLE",
+        3: "3. CHOISISSEZ L'ANNÉE",
+        4: "4. ESSENCE, DIESEL OU HYBRIDE",
+        5: "5. CHOISISSEZ LA CYLINDRÉE"
+      };
+      els.subnavTitle.textContent = titles[state.selectorStep] || "CHOISIR UN VÉHICULE";
       els.stockFilterBtn.classList.add("dimmed");
     }
   }
 
   // =========================================================================
-  // RENDU ÉCRAN 1 : SÉLECTEUR DE VÉHICULE PAR MODÈLE (SANS PLAQUE)
+  // SÉLECTEUR 5 ÉTAPES : MARQUE -> MODÈLE -> ANNÉE -> CARBURANT -> CYLINDRÉE
   // =========================================================================
   function openSelector(initialStep = 1) {
     state.view = "selector";
     state.selectorStep = initialStep;
-    state.showCustomForm = false;
     state.searchQuery = "";
     els.vehicleSearchInput.value = "";
     els.clearSearchBtn.classList.add("hidden");
@@ -362,16 +353,18 @@
     if (initialStep === 1) {
       state.draftBrandId = null;
       state.draftModelId = null;
-      state.draftEngineId = null;
+      state.draftYear = null;
+      state.draftFuel = null;
     }
-    state.draftKm = state.km;
 
     renderViewChrome();
     renderSelector();
   }
 
   function renderSelector() {
-    // Mise à jour du fil d'Ariane (1. Marque -> 2. Modèle -> 3. Motorisation & Kilométrage)
+    renderViewChrome();
+
+    // Fil d'Ariane 5 étapes
     const stepPills = els.selectorStepper.querySelectorAll(".step-pill");
     stepPills.forEach((pill) => {
       const s = Number(pill.dataset.step);
@@ -383,51 +376,49 @@
       }
     });
 
-    // Raccourcis rapides (en bas)
+    // Raccourcis rapides en bas
     els.quickPresetChips.innerHTML = DATA.QUICK_PRESETS.map((p) => {
-      const brand = DATA.BRANDS.find((b) => b.id === p.brandId);
-      const model = brand.models.find((m) => m.id === p.modelId);
-      const engine = model.engines.find((e) => e.id === p.engineId);
+      const b = getBrand(p.brandId);
+      const mod = getModel(b, p.modelId);
+      if (!b || !mod) return "";
       return `
-        <button type="button" class="quick-chip" data-brand="${p.brandId}" data-model="${p.modelId}" data-engine="${p.engineId}" data-km="${p.km}">
-          ${brand.name} ${model.name} • ${engine.label.split(" ").slice(0, 2).join(" ")} (${Math.round(p.km / 1000)}k km)
+        <button type="button" class="quick-chip" data-brand="${p.brandId}" data-model="${p.modelId}" data-year="${p.year}" data-fuel="${p.fuel}" data-km="${p.km}">
+          ${b.name} ${mod.name} (${p.year} • ${p.fuel})
         </button>
       `;
     }).join("");
 
     els.quickPresetChips.querySelectorAll(".quick-chip").forEach((btn) => {
       btn.addEventListener("click", () => {
-        applyVehicleSelection(
-          btn.dataset.brand,
-          btn.dataset.model,
-          btn.dataset.engine,
-          Number(btn.dataset.km)
-        );
+        const b = getBrand(btn.dataset.brand);
+        const mod = getModel(b, btn.dataset.model);
+        const year = Number(btn.dataset.year);
+        const fuel = btn.dataset.fuel;
+        const km = Number(btn.dataset.km);
+        const engines = DATA.getCylindreesFor(b, mod, year, fuel);
+        applyVehicleSelection(b, mod, year, fuel, engines[0], km);
       });
     });
 
-    // Recherche globale instantanée (si l'utilisateur tape un modèle ou une marque)
+    // Recherche globale instantanée (marque ou modèle)
     const q = state.searchQuery.trim().toLowerCase();
     if (q.length > 0) {
       renderSearchResults(q);
       return;
     }
 
-    if (state.selectorStep === 1) {
-      renderStep1Brands();
-    } else if (state.selectorStep === 2) {
-      renderStep2Models();
-    } else {
-      renderStep3EngineAndKm();
-    }
+    if (state.selectorStep === 1) renderStep1Brands();
+    else if (state.selectorStep === 2) renderStep2Models();
+    else if (state.selectorStep === 3) renderStep3Years();
+    else if (state.selectorStep === 4) renderStep4Fuel();
+    else renderStep5Cylindree();
   }
 
   function renderSearchResults(q) {
     const matches = [];
     DATA.BRANDS.forEach((brand) => {
       brand.models.forEach((model) => {
-        const hay = `${brand.name} ${model.name} ${model.engines.map((e) => e.label).join(" ")}`.toLowerCase();
-        if (hay.includes(q)) {
+        if (`${brand.name} ${model.name}`.toLowerCase().includes(q)) {
           matches.push({ brand, model });
         }
       });
@@ -437,7 +428,7 @@
       els.selectorBody.innerHTML = `
         <div class="empty-oils-card">
           <h3>Aucun modèle trouvé pour « ${state.searchQuery} »</h3>
-          <p>Essayez un autre nom de marque ou modèle (ex : C3, Q3, Clio, 208, Partner, Golf, Yaris, Duster...).</p>
+          <p>Essayez une marque ou un modèle (ex : Kia, Sportage, Clio, C3 Picasso, Q3, 208, Yaris, Golf, Tucson...).</p>
         </div>
       `;
       return;
@@ -445,15 +436,14 @@
 
     els.selectorBody.innerHTML = `
       <div class="selector-section-heading">
-        <span>Résultats pour « ${state.searchQuery} » (${matches.length})</span>
-        <span class="sub-hint">Cliquez sur un modèle pour choisir la motorisation et le kilométrage</span>
+        <span>Modèles trouvés (${matches.length})</span>
+        <span class="sub-hint">Cliquez sur un modèle pour choisir l'année</span>
       </div>
       <div class="model-grid">
         ${matches.map(({ brand, model }) => `
           <button type="button" class="model-tile" data-brand="${brand.id}" data-model="${model.id}">
             <span class="model-tile-brand">${brand.name}</span>
             <span class="model-tile-name">${model.name}</span>
-            <span class="model-tile-years">${model.years} • ${model.engines.length} motorisation(s)</span>
           </button>
         `).join("")}
       </div>
@@ -463,9 +453,8 @@
       tile.addEventListener("click", () => {
         state.draftBrandId = tile.dataset.brand;
         state.draftModelId = tile.dataset.model;
-        const brand = DATA.BRANDS.find((b) => b.id === state.draftBrandId);
-        const model = brand.models.find((m) => m.id === state.draftModelId);
-        state.draftEngineId = model.engines[0].id;
+        state.draftYear = null;
+        state.draftFuel = null;
         state.searchQuery = "";
         els.vehicleSearchInput.value = "";
         els.clearSearchBtn.classList.add("hidden");
@@ -475,12 +464,8 @@
     });
   }
 
+  // ÉTAPE 1 : MARQUES SEULEMENT
   function renderStep1Brands() {
-    if (state.showCustomForm) {
-      renderCustomVehicleForm();
-      return;
-    }
-
     const regions = [
       { id: "all", label: `Toutes (${DATA.BRANDS.length})` },
       { id: "france", label: "Françaises" },
@@ -500,19 +485,15 @@
         ${regions.map((r) => `
           <button type="button" class="region-pill ${state.selectedRegion === r.id ? "active" : ""}" data-region="${r.id}">${r.label}</button>
         `).join("")}
-        <button type="button" class="region-pill custom-pill" id="openCustomVehicleBtn">+ Autre modèle / Année</button>
       </div>
       <div class="brand-grid">
-        ${filteredBrands.map((b) => {
-          const initials = b.name.slice(0, 2);
-          return `
-            <button type="button" class="brand-tile" data-brand="${b.id}">
-              <span class="brand-badge-emblem" style="background:${b.accent}">${initials}</span>
-              <span class="brand-tile-name">${b.name}</span>
-              <span class="brand-tile-count">${b.models.length} fam.</span>
-            </button>
-          `;
-        }).join("")}
+        ${filteredBrands.map((b) => `
+          <button type="button" class="brand-tile" data-brand="${b.id}">
+            <span class="brand-badge-emblem" style="background:${b.accent}">${b.name.slice(0, 2)}</span>
+            <span class="brand-tile-name">${b.name}</span>
+            <span class="brand-tile-count">${b.models.length} modèles</span>
+          </button>
+        `).join("")}
       </div>
     `;
 
@@ -523,121 +504,37 @@
       });
     });
 
-    const customBtn = document.getElementById("openCustomVehicleBtn");
-    if (customBtn) {
-      customBtn.addEventListener("click", () => {
-        state.showCustomForm = true;
-        renderStep1Brands();
-      });
-    }
-
     els.selectorBody.querySelectorAll(".brand-tile").forEach((tile) => {
       tile.addEventListener("click", () => {
         state.draftBrandId = tile.dataset.brand;
         state.draftModelId = null;
-        state.draftEngineId = null;
+        state.draftYear = null;
+        state.draftFuel = null;
         state.selectorStep = 2;
         renderSelector();
       });
     });
   }
 
-  function renderCustomVehicleForm() {
-    els.selectorBody.innerHTML = `
-      <div class="selector-section-heading">
-        <span>Véhicule personnalisé — Toute marque, tout modèle et toute année (1970 – 2026)</span>
-        <span class="sub-hint">Calcul automatique de la norme constructeur, du FAP et de la viscosité selon le kilométrage</span>
-      </div>
-      <div class="custom-vehicle-form">
-        <div class="custom-field">
-          <label for="custBrand">Marque</label>
-          <select id="custBrand">
-            ${DATA.BRANDS.map((b) => `<option value="${b.id}">${b.name}</option>`).join("")}
-            <option value="other">AUTRE MARQUE</option>
-          </select>
-        </div>
-        <div class="custom-field">
-          <label for="custModel">Modèle exact</label>
-          <input type="text" id="custModel" placeholder="Ex : Kia Ceed, Honda Accord, Rover..." value="" />
-        </div>
-        <div class="custom-field">
-          <label for="custYear">Année (1970 – 2026)</label>
-          <input type="number" id="custYear" min="1970" max="2026" value="2017" />
-        </div>
-        <div class="custom-field">
-          <label for="custFuel">Carburant / Motorisation</label>
-          <select id="custFuel">
-            <option value="Essence">Essence</option>
-            <option value="Diesel">Diesel</option>
-            <option value="Hybride">Hybride Essence</option>
-          </select>
-        </div>
-        <div class="custom-field">
-          <label for="custFap">Filtre à particules (Dépollution FAP)</label>
-          <select id="custFap">
-            <option value="yes">OUI (FAP / GPF présent)</option>
-            <option value="no">NON (Sans FAP)</option>
-          </select>
-        </div>
-        <div class="custom-field">
-          <label for="custKm">Kilométrage actuel (km)</label>
-          <input type="number" id="custKm" min="0" max="600000" step="5000" value="${state.draftKm}" />
-        </div>
-        <div class="custom-form-actions">
-          <button type="button" id="cancelCustomBtn" class="region-pill">Annuler</button>
-          <button type="button" id="applyCustomBtn" class="validate-vehicle-btn" style="width:auto;padding:10px 22px;">VOIR LES HUILES COMPATIBLES →</button>
-        </div>
-      </div>
-    `;
-
-    document.getElementById("cancelCustomBtn").addEventListener("click", () => {
-      state.showCustomForm = false;
-      renderStep1Brands();
-    });
-
-    document.getElementById("applyCustomBtn").addEventListener("click", () => {
-      const brandId = document.getElementById("custBrand").value;
-      const foundBrand = DATA.BRANDS.find((b) => b.id === brandId);
-      const brandObj = foundBrand || { id: "other", name: "AUTRE MARQUE" };
-      const modelName = document.getElementById("custModel").value.trim() || "Modèle personnalisé";
-      const year = Number(document.getElementById("custYear").value) || 2017;
-      const fuel = document.getElementById("custFuel").value;
-      const hasFap = document.getElementById("custFap").value === "yes";
-      const km = Math.max(0, Number(document.getElementById("custKm").value) || 120000);
-
-      const customEngine = DATA.createCustomEngine(brandId, fuel, year, hasFap);
-      state.customVehicle = {
-        brand: brandObj,
-        model: { id: "custom-model", name: modelName, years: String(year) },
-        engine: customEngine
-      };
-      state.km = km;
-      state.showCustomForm = false;
-      state.selectedViscosity = "ALL";
-      state.formatFilter = "all";
-      state.sortBy = "recommended";
-      state.view = "oils";
-
-      renderHeader();
-      renderViewChrome();
-      renderOilsScreen();
-      els.oilCardsTrack.scrollLeft = 0;
-    });
-  }
-
+  // ÉTAPE 2 : MODÈLES SEULEMENT (1 bouton par modèle individuel)
   function renderStep2Models() {
-    const brand = DATA.BRANDS.find((b) => b.id === state.draftBrandId) || DATA.BRANDS[0];
+    const brand = getBrand(state.draftBrandId);
+    if (!brand) {
+      state.selectorStep = 1;
+      renderSelector();
+      return;
+    }
+
     els.selectorBody.innerHTML = `
       <div class="selector-section-heading">
-        <span>Étape 2 — Choisissez votre modèle ${brand.name}</span>
-        <span class="sub-hint">Appuyez sur RETOUR pour changer de marque</span>
+        <span>${brand.name} — Choisissez le modèle (${brand.models.length})</span>
+        <span class="sub-hint">Modèle uniquement — l'année se choisit à l'étape suivante</span>
       </div>
       <div class="model-grid">
-        ${brand.models.map((m) => `
-          <button type="button" class="model-tile" data-model="${m.id}">
+        ${brand.models.map((mod) => `
+          <button type="button" class="model-tile" data-model="${mod.id}">
             <span class="model-tile-brand">${brand.name}</span>
-            <span class="model-tile-name">${m.name}</span>
-            <span class="model-tile-years">${m.years} • ${m.engines.length} motorisation(s)</span>
+            <span class="model-tile-name">${mod.name}</span>
           </button>
         `).join("")}
       </div>
@@ -646,115 +543,141 @@
     els.selectorBody.querySelectorAll(".model-tile").forEach((tile) => {
       tile.addEventListener("click", () => {
         state.draftModelId = tile.dataset.model;
-        const model = brand.models.find((m) => m.id === state.draftModelId);
-        state.draftEngineId = model.engines[0].id;
+        state.draftYear = null;
+        state.draftFuel = null;
         state.selectorStep = 3;
         renderSelector();
       });
     });
   }
 
-  function renderStep3EngineAndKm() {
-    const brand = DATA.BRANDS.find((b) => b.id === state.draftBrandId);
-    const model = brand.models.find((m) => m.id === state.draftModelId);
-    if (!state.draftEngineId) state.draftEngineId = model.engines[0].id;
-    const activeBracket = DATA.getBracketForKm(state.draftKm);
-    const activeEngine = model.engines.find((e) => e.id === state.draftEngineId) || model.engines[0];
-    const previewVisc = activeEngine.recommendedByKm[activeBracket.id];
+  // ÉTAPE 3 : ANNÉE DU VÉHICULE
+  function renderStep3Years() {
+    const brand = getBrand(state.draftBrandId);
+    const model = getModel(brand, state.draftModelId);
+    if (!brand || !model) {
+      state.selectorStep = 2;
+      renderSelector();
+      return;
+    }
+
+    const years = [];
+    for (let y = model.yearEnd; y >= model.yearStart; y--) {
+      years.push(y);
+    }
 
     els.selectorBody.innerHTML = `
       <div class="selector-section-heading">
-        <span>Étape 3 — ${brand.name} ${model.name} : Motorisation &amp; Kilométrage</span>
-        <span class="sub-hint">Le kilométrage adapte automatiquement la viscosité recommandée</span>
+        <span>${brand.name} ${model.name} — Choisissez l'année de mise en circulation</span>
+        <span class="sub-hint">De ${model.yearStart} à ${model.yearEnd}</span>
       </div>
-      <div class="step3-layout">
-        <div class="engine-list">
-          ${model.engines.map((eng) => `
-            <button type="button" class="engine-card ${eng.id === state.draftEngineId ? "selected" : ""}" data-engine="${eng.id}">
-              <div>
-                <div class="engine-main-label">${eng.label}</div>
-                <div class="engine-sub-meta">Mise en circulation type : ${eng.dateLabel} • Capacité carter : ${eng.capacityL.toString().replace(".", ",")} L</div>
-              </div>
-              <div class="engine-badges">
-                <span class="fap-mini-tag ${eng.fap ? "yes" : "no"}">Dépollution / FAP : ${eng.fap ? "OUI" : "NON"}</span>
-                <span class="norm-mini-tag">${eng.oemNorm}</span>
-              </div>
-            </button>
-          `).join("")}
-        </div>
-
-        <div class="step3-km-panel">
-          <h3>Kilométrage actuel du moteur</h3>
-          <div class="step3-km-grid">
-            ${DATA.MILEAGE_BRACKETS.map((b) => `
-              <button type="button" class="step3-km-btn ${b.id === activeBracket.id ? "active" : ""}" data-km="${b.defaultKm}">
-                <strong>${b.label}</strong>
-                <span>${b.tag}</span>
-              </button>
-            `).join("")}
-          </div>
-
-          <div class="step3-slider-row">
-            <div class="step3-slider-header">
-              <span>Kilométrage affiné :</span>
-              <strong id="draftKmValue">${formatKm(state.draftKm)}</strong>
-            </div>
-            <input type="range" id="draftKmRange" class="km-range-input" min="5000" max="350000" step="5000" value="${state.draftKm}" />
-          </div>
-
-          <div style="font-size:12.5px; color:#dfe2e8; background:rgba(114,160,36,0.22); border:1px solid #84b42c; border-radius:7px; padding:8px 10px;">
-            Viscosité conseillée à <strong style="color:#ebd823">${formatKm(state.draftKm)}</strong> :
-            <strong style="color:#ffffff; background:#72a024; padding:1px 7px; border-radius:4px; margin-left:4px;">${previewVisc}</strong>
-          </div>
-
-          <button type="button" id="confirmVehicleBtn" class="validate-vehicle-btn">
-            VOIR LES HUILES COMPATIBLES →
-          </button>
-        </div>
+      <div class="year-grid">
+        ${years.map((y) => `
+          <button type="button" class="year-tile" data-year="${y}">${y}</button>
+        `).join("")}
       </div>
     `;
 
-    els.selectorBody.querySelectorAll(".engine-card").forEach((card) => {
-      card.addEventListener("click", () => {
-        state.draftEngineId = card.dataset.engine;
-        renderStep3EngineAndKm();
+    els.selectorBody.querySelectorAll(".year-tile").forEach((tile) => {
+      tile.addEventListener("click", () => {
+        state.draftYear = Number(tile.dataset.year);
+        state.draftFuel = null;
+        state.selectorStep = 4;
+        renderSelector();
       });
     });
-
-    els.selectorBody.querySelectorAll(".step3-km-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.draftKm = Number(btn.dataset.km);
-        renderStep3EngineAndKm();
-      });
-    });
-
-    const slider = document.getElementById("draftKmRange");
-    const kmVal = document.getElementById("draftKmValue");
-    if (slider) {
-      slider.addEventListener("input", () => {
-        state.draftKm = Number(slider.value);
-        kmVal.textContent = formatKm(state.draftKm);
-      });
-      slider.addEventListener("change", () => {
-        renderStep3EngineAndKm();
-      });
-    }
-
-    const confirmBtn = document.getElementById("confirmVehicleBtn");
-    if (confirmBtn) {
-      confirmBtn.addEventListener("click", () => {
-        applyVehicleSelection(state.draftBrandId, state.draftModelId, state.draftEngineId, state.draftKm);
-      });
-    }
   }
 
-  function applyVehicleSelection(brandId, modelId, engineId, km) {
-    state.customVehicle = null;
-    state.showCustomForm = false;
-    state.selectedBrandId = brandId;
-    state.selectedModelId = modelId;
-    state.selectedEngineId = engineId;
-    state.km = km;
+  // ÉTAPE 4 : ESSENCE, DIESEL, HYBRIDE OU GPL
+  function renderStep4Fuel() {
+    const brand = getBrand(state.draftBrandId);
+    const model = getModel(brand, state.draftModelId);
+    if (!brand || !model || !state.draftYear) {
+      state.selectorStep = 3;
+      renderSelector();
+      return;
+    }
+
+    const fuelMeta = {
+      Essence: { badge: "SP", bg: "#1c8c3d", sub: "Sans Plomb 95 / 98 / E10" },
+      Diesel: { badge: "B7", bg: "#c99600", sub: "Gazole (avec ou sans FAP)" },
+      Hybride: { badge: "HYB", bg: "#1864ab", sub: "Hybride Essence / Rechargeable" },
+      GPL: { badge: "GPL", bg: "#2b6cb0", sub: "Essence + GPL / ECO-G" }
+    };
+
+    els.selectorBody.innerHTML = `
+      <div class="selector-section-heading">
+        <span>${brand.name} ${model.name} (${state.draftYear}) — Choisissez le carburant</span>
+        <span class="sub-hint">Essence, Diesel ou Hybride</span>
+      </div>
+      <div class="fuel-grid">
+        ${model.fuels.map((f) => {
+          const meta = fuelMeta[f] || { badge: f.slice(0, 3).toUpperCase(), bg: "#1f1c6b", sub: "" };
+          return `
+            <button type="button" class="fuel-tile" data-fuel="${f}">
+              <span class="fuel-badge-icon" style="background:${meta.bg}">${meta.badge}</span>
+              <span class="fuel-tile-name">${f}</span>
+              <span class="fuel-tile-sub">${meta.sub}</span>
+            </button>
+          `;
+        }).join("")}
+      </div>
+    `;
+
+    els.selectorBody.querySelectorAll(".fuel-tile").forEach((tile) => {
+      tile.addEventListener("click", () => {
+        state.draftFuel = tile.dataset.fuel;
+        state.selectorStep = 5;
+        renderSelector();
+      });
+    });
+  }
+
+  // ÉTAPE 5 : CYLINDRÉE (1.0, 1.2, 1.5, 1.6, 2.0, etc.) -> ACCÈS DIRECT AUX HUILES
+  function renderStep5Cylindree() {
+    const brand = getBrand(state.draftBrandId);
+    const model = getModel(brand, state.draftModelId);
+    if (!brand || !model || !state.draftYear || !state.draftFuel) {
+      state.selectorStep = 4;
+      renderSelector();
+      return;
+    }
+
+    const engines = DATA.getCylindreesFor(brand, model, state.draftYear, state.draftFuel);
+
+    els.selectorBody.innerHTML = `
+      <div class="selector-section-heading">
+        <span>${brand.name} ${model.name} (${state.draftYear} • ${state.draftFuel}) — Choisissez la cylindrée</span>
+        <span class="sub-hint">Cliquez sur votre cylindrée pour afficher les huiles compatibles</span>
+      </div>
+      <div class="cylindree-grid">
+        ${engines.map((eng, idx) => `
+          <button type="button" class="cylindree-card" data-idx="${idx}">
+            <span class="cyl-pill">${eng.displacement}</span>
+            <div class="cyl-info">
+              <div class="cyl-title">${eng.label}</div>
+              <div class="cyl-meta">
+                <span class="fap-mini-tag ${eng.fap ? "yes" : "no"}">FAP : ${eng.fap ? "OUI" : "NON"}</span>
+                <span>Norme : ${eng.oemNorm}</span>
+                <span>Carter : ${eng.capacityL.toString().replace(".", ",")} L</span>
+              </div>
+            </div>
+          </button>
+        `).join("")}
+      </div>
+    `;
+
+    els.selectorBody.querySelectorAll(".cylindree-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        const eng = engines[Number(card.dataset.idx)];
+        applyVehicleSelection(brand, model, state.draftYear, state.draftFuel, eng, state.km);
+      });
+    });
+  }
+
+  function applyVehicleSelection(brand, model, year, fuel, engine, km) {
+    state.selectedVehicle = { brand, model, year, fuel, engine };
+    state.km = km || 150000;
     state.selectedViscosity = "ALL";
     state.formatFilter = "all";
     state.sortBy = "recommended";
@@ -767,18 +690,12 @@
   }
 
   // =========================================================================
-  // RENDU ÉCRAN 2 : HUILE MOTEUR (KILOMÉTRAGE + VISCOSITÉ + CARTES BORNE)
+  // ÉCRAN HUILE MOTEUR (KILOMÉTRAGE + VISCOSITÉ + CARTES BORNE)
   // =========================================================================
-  function isFuelCompatible(oil, engine) {
-    const oilMot = oil.motorisation.toLowerCase();
-    const engFuel = engine.fuel.toLowerCase();
-    if (oilMot === "diesel fap" && !engFuel.includes("diesel")) return false;
-    if (oilMot === "essence / hybride" && engFuel === "diesel") return false;
-    return true;
-  }
-
   function getFilteredAndSortedOils() {
-    const { engine } = getSelectedVehicle();
+    const sel = state.selectedVehicle;
+    if (!sel) return [];
+    const { engine } = sel;
 
     let list = DATA.OILS
       .filter((oil) => isFuelCompatible(oil, engine))
@@ -787,9 +704,6 @@
         evalInfo: evaluateOilForVehicle(oil, engine, state.km)
       }));
 
-    // Par défaut (Voir tout), si le véhicule possède un FAP, on masque les huiles non-FAP
-    // pour éviter toute erreur moteur — l'utilisateur peut toujours cliquer sur une viscosité
-    // précise (ex 10W40) dans la colonne de gauche pour les voir avec alerte rouge NON FAP.
     if (state.selectedViscosity === "ALL" && engine.fap) {
       list = list.filter((item) => item.oil.fap);
     }
@@ -810,7 +724,6 @@
       list = list.filter((item) => item.oil.inStock);
     }
 
-    // Tri
     if (state.sortBy === "recommended") {
       list.sort((a, b) => b.evalInfo.score - a.evalInfo.score || a.oil.price - b.oil.price);
     } else if (state.sortBy === "viscosity") {
@@ -827,13 +740,13 @@
   }
 
   function renderOilsScreen() {
-    const sel = getSelectedVehicle();
+    const sel = state.selectedVehicle;
     if (!sel) return;
     const { engine } = sel;
     const bracket = DATA.getBracketForKm(state.km);
     const recVisc = engine.recommendedByKm[bracket.id];
 
-    // 1. Barre Kilométrage
+    // 1. Kilométrage
     els.kmExactDisplay.textContent = formatKm(state.km);
     els.kmPresets.innerHTML = DATA.MILEAGE_BRACKETS.map((b) => `
       <button type="button" class="km-preset-btn ${b.id === bracket.id ? "active" : ""}" data-km="${b.defaultKm}">
@@ -849,7 +762,7 @@
       });
     });
 
-    // 2. Boîte Conseil Kilométrage & Viscosité
+    // 2. Conseil Kilométrage
     const adviceText = engine.adviceByKm[bracket.id];
     els.kmAdviceBox.innerHTML = `
       <div class="advice-visc-badge">
@@ -861,7 +774,7 @@
       </div>
     `;
 
-    // 3. Boutons Tri & Format
+    // 3. Tri & Format
     els.sortButtons.querySelectorAll(".sort-btn").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.sort === state.sortBy);
     });
@@ -869,7 +782,7 @@
       btn.classList.toggle("active", btn.dataset.fmt === state.formatFilter);
     });
 
-    // 4. Colonne gauche Viscosité (style borne Capteur ABS f3.jpg)
+    // 4. Sidebar Viscosité
     els.viscAllBtn.classList.toggle("active", state.selectedViscosity === "ALL");
     els.viscosityList.innerHTML = DATA.VISCOSITIES.map((visc) => {
       const matchingPool = DATA.OILS.filter((o) => {
@@ -904,7 +817,7 @@
       });
     });
 
-    // 5. Liste des cartes huiles filtrées et triées
+    // 5. Cartes produits
     const items = getFilteredAndSortedOils();
     const inStockTotal = items.filter((i) => i.oil.inStock).length;
     els.stockCountVal.textContent = inStockTotal;
@@ -916,7 +829,7 @@
       els.oilCardsTrack.innerHTML = `
         <div class="empty-oils-card">
           <h3>Aucune huile trouvée avec ces filtres</h3>
-          <p>Essayez d'afficher toutes les viscosités ou tous les formats (5L / 1L) pour voir les huiles adaptées à votre véhicule.</p>
+          <p>Essayez d'afficher toutes les viscosités ou tous les formats (5L / 1L).</p>
           <button type="button" id="resetFiltersBtn" class="btn-red-kiosk">Afficher toutes les huiles</button>
         </div>
       `;
@@ -949,10 +862,7 @@
             <div class="km-match-ribbon ${evalInfo.status}">${evalInfo.badgeText}</div>
           ` : ""}
 
-          <div class="oil-visual-wrap">
-            ${renderOilCanSvg(oil)}
-          </div>
-
+          <div class="oil-visual-wrap">${renderOilCanSvg(oil)}</div>
           <h2 class="oil-title">${oil.title}</h2>
 
           <div class="oil-specs-header">
@@ -967,9 +877,7 @@
             <div class="spec-row"><strong>Kilométrage :</strong> ${oil.mileageLabel}</div>
           </div>
 
-          <div class="oil-qr-wrap">
-            ${renderQrSvg(oil.ref)}
-          </div>
+          <div class="oil-qr-wrap">${renderQrSvg(oil.ref)}</div>
 
           <div class="oil-card-footer">
             <div class="stock-ref-box ${oil.inStock ? "" : "out-of-stock"}">
@@ -995,7 +903,7 @@
   }
 
   // =========================================================================
-  // SCROLLBAR ROUGE EN BAS (IDENTIQUE AUX PHOTOS)
+  // SCROLLBAR ROUGE EN BAS
   // =========================================================================
   function updateRedScrollbar() {
     const track = els.oilCardsTrack;
@@ -1014,11 +922,11 @@
   }
 
   // =========================================================================
-  // MODALES ("EN SAVOIR +" & "?" FICHE VÉHICULE)
+  // MODALES ("EN SAVOIR +" & "?")
   // =========================================================================
   function openOilModal(oilId) {
     const oil = DATA.OILS.find((o) => o.id === oilId);
-    const sel = getSelectedVehicle();
+    const sel = state.selectedVehicle;
     if (!oil || !sel) return;
 
     const { brand, model, engine } = sel;
@@ -1030,13 +938,13 @@
     let verdictText = `Cette huile ${oil.viscosity} est utilisable sur votre ${brand.name} ${model.name} (${engine.label}), pensez à vérifier la norme constructeur ${engine.oemNorm}.`;
     if (evalInfo.fapBlocked) {
       verdictClass = "warn";
-      verdictText = `ATTENTION : Votre moteur est équipé d'un FAP (Dépollution : OUI). Cette huile n'est pas certifiée Low SAPS / FAP et risque de colmater le filtre. Préférez une huile ${evalInfo.recVisc} portant la mention COMPATIBLE FAP.`;
+      verdictText = `ATTENTION : Votre moteur est équipé d'un FAP (Dépollution : OUI). Cette huile n'est pas certifiée Low SAPS / FAP. Préférez une huile ${evalInfo.recVisc} portant la mention COMPATIBLE FAP.`;
     } else if (evalInfo.status === "ideal" && evalInfo.normMatch && evalInfo.withinKmRange) {
       verdictClass = "ideal";
       verdictText = `EXCELLENT CHOIX à ${formatKm(state.km)} : La viscosité ${oil.viscosity} et la norme constructeur (${engine.oemNorm}) correspondent exactement à votre ${brand.name} ${model.name}.`;
     } else if (evalInfo.status === "ideal") {
       verdictClass = "compat";
-      verdictText = `Bonne viscosité (${oil.viscosity}) pour ${formatKm(state.km)}, mais vérifiez la norme constructeur exacte (${engine.oemNorm}) sur le bidon.`;
+      verdictText = `Bonne viscosité (${oil.viscosity}) pour ${formatKm(state.km)}, vérifiez la norme constructeur exacte (${engine.oemNorm}) sur le bidon.`;
     } else if (!evalInfo.allowed) {
       verdictClass = "warn";
       verdictText = `Viscosité ${oil.viscosity} hors préconisation standard pour ce moteur. La viscosité recommandée à ${formatKm(state.km)} est ${evalInfo.recVisc}.`;
@@ -1079,7 +987,7 @@
   }
 
   function openVehicleModal() {
-    const sel = getSelectedVehicle();
+    const sel = state.selectedVehicle;
     if (!sel) return;
     const { brand, model, engine } = sel;
     const activeBracket = DATA.getBracketForKm(state.km);
@@ -1089,7 +997,7 @@
       <div class="modal-specs-grid">
         <div><strong>Marque / Modèle :</strong> ${brand.name} ${model.name}</div>
         <div><strong>Motorisation :</strong> ${engine.label}</div>
-        <div><strong>Date type :</strong> ${engine.dateLabel}</div>
+        <div><strong>Année :</strong> ${engine.dateLabel}</div>
         <div><strong>Dépollution (FAP) :</strong> ${engine.fap ? "OUI (Huile Low SAPS obligatoire)" : "NON"}</div>
         <div><strong>Norme constructeur :</strong> ${engine.oemNorm}</div>
         <div><strong>Capacité d'huile carter :</strong> ${engine.capacityL.toString().replace(".", ",")} litres</div>
@@ -1127,32 +1035,27 @@
   // ÉCOUTEURS D'ÉVÉNEMENTS
   // =========================================================================
   function bindEvents() {
-    // Bouton "CHANGER DE VÉHICULE" & Accueil
     els.changeVehicleBtn.addEventListener("click", () => openSelector(1));
     els.homeBtn.addEventListener("click", () => openSelector(1));
 
-    // Bouton "RETOUR" intelligent (remonte les étapes du sélecteur ou retourne choisir un véhicule)
+    // Bouton RETOUR : remonte proprement 5 -> 4 -> 3 -> 2 -> 1
     els.backBtn.addEventListener("click", () => {
       if (state.view === "oils") {
-        if (state.customVehicle) {
+        const sel = state.selectedVehicle;
+        if (sel) {
+          state.draftBrandId = sel.brand.id;
+          state.draftModelId = sel.model.id;
+          state.draftYear = sel.year;
+          state.draftFuel = sel.fuel;
+          openSelector(5);
+        } else {
           openSelector(1);
-          return;
         }
-        // Retour vers l'étape 3 du véhicule en cours pour changer facilement motorisation/km
-        state.draftBrandId = state.selectedBrandId;
-        state.draftModelId = state.selectedModelId;
-        state.draftEngineId = state.selectedEngineId;
-        openSelector(3);
       } else {
-        if (state.showCustomForm) {
-          state.showCustomForm = false;
-          renderSelector();
-          return;
-        }
         if (state.selectorStep > 1) {
           state.selectorStep -= 1;
           renderSelector();
-        } else if (getSelectedVehicle()) {
+        } else if (state.selectedVehicle) {
           state.view = "oils";
           renderViewChrome();
           renderOilsScreen();
@@ -1160,7 +1063,7 @@
       }
     });
 
-    // Clic sur les pastilles d'étapes du sélecteur
+    // Clic sur les 5 pastilles d'étapes
     els.selectorStepper.querySelectorAll(".step-pill").forEach((pill) => {
       pill.addEventListener("click", () => {
         const target = Number(pill.dataset.step);
@@ -1173,11 +1076,17 @@
         } else if (target === 3 && state.draftBrandId && state.draftModelId) {
           state.selectorStep = 3;
           renderSelector();
+        } else if (target === 4 && state.draftYear) {
+          state.selectorStep = 4;
+          renderSelector();
+        } else if (target === 5 && state.draftFuel) {
+          state.selectorStep = 5;
+          renderSelector();
         }
       });
     });
 
-    // Recherche rapide sans plaque
+    // Recherche rapide
     els.vehicleSearchInput.addEventListener("input", () => {
       state.searchQuery = els.vehicleSearchInput.value;
       els.clearSearchBtn.classList.toggle("hidden", state.searchQuery.length === 0);
@@ -1191,13 +1100,13 @@
       renderSelector();
     });
 
-    // Bouton vert "En stock" en haut à droite
+    // Filtre Stock
     els.stockFilterBtn.addEventListener("click", () => {
       state.onlyInStock = !state.onlyInStock;
       renderOilsScreen();
     });
 
-    // Stepper Kilométrage exact (-10 000 / +10 000)
+    // Stepper Kilométrage
     els.kmMinusBtn.addEventListener("click", () => {
       state.km = Math.max(5000, state.km - 10000);
       renderHeader();
@@ -1227,7 +1136,6 @@
       });
     });
 
-    // Bouton "Voir tout" de la sidebar Viscosité
     els.viscAllBtn.addEventListener("click", () => {
       state.selectedViscosity = "ALL";
       renderOilsScreen();
@@ -1262,7 +1170,7 @@
       els.oilCardsTrack.scrollTo({ left: ratio * maxScroll, behavior: "smooth" });
     });
 
-    // Fermeture modales
+    // Modales
     els.closeOilModalBtn.addEventListener("click", () => els.oilModalBackdrop.classList.add("hidden"));
     els.oilModalBackdrop.addEventListener("click", (e) => {
       if (e.target === els.oilModalBackdrop) els.oilModalBackdrop.classList.add("hidden");
@@ -1273,7 +1181,7 @@
       if (e.target === els.vehicleModalBackdrop) els.vehicleModalBackdrop.classList.add("hidden");
     });
 
-    // Plein écran iPad / navigateur
+    // Plein écran & portrait
     els.fullscreenBtn.addEventListener("click", () => {
       if (!document.fullscreenElement) {
         document.documentElement.requestFullscreen?.().catch(() => {});
@@ -1289,16 +1197,13 @@
     window.addEventListener("resize", updateRedScrollbar);
   }
 
-  // =========================================================================
-  // INITIALISATION
-  // =========================================================================
   function init() {
     updateClock();
     setInterval(updateClock, 30000);
     bindEvents();
     renderHeader();
     renderViewChrome();
-    renderOilsScreen();
+    renderSelector();
   }
 
   init();

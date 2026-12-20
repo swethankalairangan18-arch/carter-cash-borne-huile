@@ -584,12 +584,12 @@ window.CARTER_DATA = (function () {
 
   // Raccourcis rapides sur l'écran d'accueil (Europe + Asie dont Kia, Hyundai, Toyota + véhicules des photos)
   const QUICK_PRESETS = [
-    { brandId: "citroen", modelId: "citroen-c3-picasso", engineId: "citroen-c3-picasso-e0", km: 185000 },
-    { brandId: "audi", modelId: "audi-q3", engineId: "audi-q3-e0", km: 145000 },
-    { brandId: "peugeot", modelId: "peugeot-partner-rifter", engineId: "peugeot-partner-rifter-e0", km: 165000 },
-    { brandId: "kia", modelId: "kia-sportage", engineId: "kia-sportage-e0", km: 95000 },
-    { brandId: "hyundai", modelId: "hyundai-tucson-ix35", engineId: "hyundai-tucson-ix35-e1", km: 175000 },
-    { brandId: "toyota", modelId: "toyota-yaris-yariscross", engineId: "toyota-yaris-yariscross-e0", km: 110000 }
+    { brandId: "citroen", modelId: "c3-picasso", year: 2009, fuel: "Diesel", km: 185000 },
+    { brandId: "audi", modelId: "q3", year: 2011, fuel: "Diesel", km: 145000 },
+    { brandId: "peugeot", modelId: "partner", year: 2011, fuel: "Diesel", km: 165000 },
+    { brandId: "kia", modelId: "sportage", year: 2022, fuel: "Hybride", km: 95000 },
+    { brandId: "hyundai", modelId: "tucson", year: 2018, fuel: "Diesel", km: 175000 },
+    { brandId: "toyota", modelId: "yaris", year: 2020, fuel: "Hybride", km: 110000 }
   ];
 
   function getBracketForKm(km) {
@@ -605,7 +605,7 @@ window.CARTER_DATA = (function () {
     VISCOSITIES,
     VISCOSITY_RANK,
     BRANDS: window.CARTER_VEHICLES_DB.BRANDS,
-    createCustomEngine: window.CARTER_VEHICLES_DB.createCustomEngine,
+    getCylindreesFor: window.CARTER_VEHICLES_DB.getCylindreesFor,
     OILS,
     QUICK_PRESETS,
     getBracketForKm

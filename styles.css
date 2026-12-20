@@ -602,22 +602,24 @@ body {
 .stepper {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
+  flex-wrap: nowrap;
 }
 
 .step-pill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   background: rgba(20, 21, 24, 0.72);
   border: 2px solid #63676e;
   color: #cfd3da;
-  padding: 7px 14px;
+  padding: 6px 11px;
   border-radius: 999px;
   font-family: 'Montserrat', sans-serif;
   font-weight: 700;
-  font-size: 13px;
+  font-size: 12px;
   cursor: pointer;
+  white-space: nowrap;
   transition: all 0.14s ease;
 }
 
@@ -882,24 +884,25 @@ body {
   color: #5c6068;
 }
 
-/* Grille Modèles */
+/* Grille Modèles (1 carte = 1 modèle uniquement, propre et lisible) */
 .model-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
 }
 
 .model-tile {
   background: linear-gradient(180deg, #f5f6f8 0%, #e1e4e8 100%);
-  border: 2.5px solid #aeb2b9;
-  border-radius: 10px;
-  padding: 16px 16px;
+  border: 2px solid #aeb2b9;
+  border-radius: 9px;
+  padding: 13px 14px;
   cursor: pointer;
   text-align: left;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28);
+  justify-content: center;
+  gap: 3px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28);
   transition: transform 0.12s, border-color 0.12s;
 }
 
@@ -910,7 +913,7 @@ body {
 
 .model-tile-brand {
   font-family: 'Montserrat', sans-serif;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 800;
   color: var(--cc-navy);
   text-transform: uppercase;
@@ -918,15 +921,162 @@ body {
 
 .model-tile-name {
   font-family: 'Montserrat', sans-serif;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 900;
   color: #1c1e22;
 }
 
-.model-tile-years {
+/* Grille Années (Étape 3) */
+.year-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 10px;
+}
+
+.year-tile {
+  background: linear-gradient(180deg, #f6f7f9 0%, #dfe2e7 100%);
+  border: 2px solid #aeb2b9;
+  border-radius: 9px;
+  padding: 15px 8px;
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 900;
+  font-size: 19px;
+  color: #1b1d22;
+  cursor: pointer;
+  text-align: center;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28);
+  transition: transform 0.1s, border-color 0.12s, background 0.12s;
+}
+
+.year-tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--cc-red);
+  background: #ffffff;
+  color: var(--cc-red);
+}
+
+/* Grille Carburant (Étape 4 : Essence / Diesel / Hybride / GPL) */
+.fuel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+  max-width: 960px;
+  margin-top: 10px;
+}
+
+.fuel-tile {
+  background: linear-gradient(180deg, #f7f8fa 0%, #e1e4e9 100%);
+  border: 3px solid #aeb2b9;
+  border-radius: 12px;
+  padding: 26px 18px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.34);
+  transition: transform 0.12s, border-color 0.12s;
+}
+
+.fuel-tile:hover {
+  transform: translateY(-3px);
+  border-color: var(--cc-red);
+  background: #ffffff;
+}
+
+.fuel-badge-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 900;
+  font-size: 20px;
+  color: #ffffff;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+}
+
+.fuel-tile-name {
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 900;
+  font-size: 20px;
+  color: #1c1e22;
+  text-transform: uppercase;
+}
+
+.fuel-tile-sub {
   font-size: 12.5px;
   font-weight: 600;
-  color: #595e67;
+  color: #545963;
+}
+
+/* Grille Cylindrées (Étape 5) */
+.cylindree-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.cylindree-card {
+  background: linear-gradient(180deg, #f6f7f9 0%, #e2e5ea 100%);
+  border: 2.5px solid #aeb2b9;
+  border-radius: 10px;
+  padding: 14px 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.28);
+  transition: transform 0.12s, border-color 0.12s;
+}
+
+.cylindree-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--cc-red);
+  background: #ffffff;
+}
+
+.cyl-pill {
+  min-width: 68px;
+  height: 54px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, #272280 0%, var(--cc-navy-dark) 100%);
+  color: #ffffff;
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 900;
+  font-size: 21px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.25);
+}
+
+.cyl-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.cyl-title {
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 800;
+  font-size: 15px;
+  color: #1b1d21;
+  line-height: 1.25;
+}
+
+.cyl-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4f545e;
 }
 
 /* Étape 3 : Motorisation + Kilométrage côte à côte */
