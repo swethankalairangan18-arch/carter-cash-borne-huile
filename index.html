@@ -195,11 +195,31 @@
       </section>
 
       <!-- =========================================================
-           ÉCRAN 2 : HUILE MOTEUR (IDENTIQUE BORNE + KILOMÉTRAGE & TRI)
+           ÉCRAN 2 : CATALOGUE 4 CASES (HUILE MOTEUR, FILTRES, REFROIDISSEMENT, BOÎTE/FREIN/HYDR.)
            ========================================================= -->
       <section class="screen screen-oils hidden" id="oilsScreen">
+        <!-- Barre des 4 Cases Principales (style borne Carter-Cash) -->
+        <div class="category-cases-bar" id="categoryCasesBar" role="tablist" aria-label="Catégories d'entretien">
+          <button type="button" class="cat-case-btn active" data-cat="oils" role="tab">
+            <span class="cat-ico">🛢️</span>
+            <span class="cat-txt"><strong>HUILE MOTEUR</strong><small>Kilométrage &amp; Viscosité</small></span>
+          </button>
+          <button type="button" class="cat-case-btn" data-cat="filters" role="tab">
+            <span class="cat-ico">🔧</span>
+            <span class="cat-txt"><strong>FILTRES</strong><small>Huile, Air, Carburant, Habitacle</small></span>
+          </button>
+          <button type="button" class="cat-case-btn" data-cat="coolants" role="tab">
+            <span class="cat-ico">❄️</span>
+            <span class="cat-txt"><strong>REFROIDISSEMENT</strong><small>Liquides homologués</small></span>
+          </button>
+          <button type="button" class="cat-case-btn" data-cat="fluids" role="tab">
+            <span class="cat-ico">⚙️</span>
+            <span class="cat-txt"><strong>BOÎTE, FREIN &amp; HYDR.</strong><small>Boîte, Pont, Frein, DA, Hydr.</small></span>
+          </button>
+        </div>
+
         <!-- Bandeau d'avertissement noir bordure jaune (exactement comme les photos) -->
-        <div class="warning-banner">
+        <div class="warning-banner" id="warningBanner">
           <span class="warning-triangle" aria-hidden="true">
             <svg viewBox="0 0 28 24" width="24" height="21">
               <path d="M14 2 L26 22 H2 Z" fill="#f3cd29"/>
@@ -207,13 +227,13 @@
               <circle cx="14" cy="18.3" r="1.5" fill="#141517"/>
             </svg>
           </span>
-          <p>
+          <p id="warningBannerText">
             Afin de vous assurer de la compatibilité d'une huile avec votre moteur, merci de vérifier la norme constructeur sur l'emballage du produit.
           </p>
         </div>
 
-        <!-- Barre Kilométrage + Recommandation Viscosité + Tri -->
-        <div class="mileage-control-bar">
+        <!-- Barre Kilométrage + Recommandation Viscosité + Tri (visible uniquement sur Case 1 : Huile Moteur) -->
+        <div class="mileage-control-bar" id="mileageControlBar">
           <div class="km-selector-group">
             <div class="km-title-row">
               <span class="km-badge-title">KILOMÉTRAGE DU MOTEUR</span>
@@ -248,7 +268,10 @@
           </div>
         </div>
 
-        <!-- Corps Huiles : Colonne gauche Filtres Viscosité (style photo Capteur ABS) + Carrousel Cartes Huiles -->
+        <!-- Bandeau d'informations expert / alerte stock Ris-Orangis -->
+        <div class="category-notices-bar hidden" id="categoryNoticesBar"></div>
+
+        <!-- Corps Huiles / Pièces : Colonne gauche Filtres (style photo Capteur ABS) + Carrousel Cartes -->
         <div class="oils-workspace">
           <!-- Sidebar Viscosité (fidèle à la colonne gauche "Voir tout" + vignettes blanches bord rouge) -->
           <aside class="viscosity-sidebar" aria-label="Filtrer par viscosité d'huile">
@@ -305,6 +328,7 @@
   </div>
 
   <script src="vehicles_db.js"></script>
+  <script src="parts_catalog.js"></script>
   <script src="data.js"></script>
   <script src="app.js"></script>
 </body>

@@ -1399,11 +1399,168 @@ body {
 }
 
 /* ==========================================================================
-   ÉCRAN 2 : HUILE MOTEUR (IDENTIQUE AUX PHOTOS + KILOMÉTRAGE & VISCOSITÉ)
+   ÉCRAN 2 : 4 CASES (HUILE MOTEUR, FILTRES, REFROIDISSEMENT, BOÎTE/FREIN/HYDR.)
    ========================================================================== */
 .screen-oils {
-  padding: 8px 14px 6px 14px;
+  padding: 6px 14px 6px 14px;
+  gap: 6px;
+}
+
+.category-cases-bar {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
   gap: 8px;
+}
+
+.cat-case-btn {
+  background: linear-gradient(180deg, #2d3038 0%, #1e2026 100%);
+  border: 2px solid #595e68;
+  border-radius: 8px;
+  padding: 6px 10px;
+  color: #e6e8ee;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  transition: all 0.12s;
+}
+
+.cat-case-btn:hover {
+  border-color: var(--cc-yellow);
+}
+
+.cat-case-btn.active {
+  background: linear-gradient(180deg, #df242c 0%, #ae151c 100%);
+  border-color: #ffffff;
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(212, 32, 39, 0.45);
+}
+
+.cat-ico {
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.cat-txt {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+  min-width: 0;
+}
+
+.cat-txt strong {
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 900;
+  font-size: 12px;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cat-txt small {
+  font-size: 10px;
+  opacity: 0.88;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Bandeau d'informations expert / alerte indisponibilité Ris-Orangis */
+.category-notices-bar {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.expert-notice {
+  flex: 1;
+  min-width: 280px;
+  background: rgba(24, 26, 32, 0.9);
+  border: 1.5px solid #6382c4;
+  border-radius: 8px;
+  padding: 6px 12px;
+  color: #e9ecf4;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.expert-notice strong {
+  color: var(--cc-yellow);
+}
+
+.expert-notice.warn {
+  border-color: #e6493e;
+  background: rgba(95, 18, 22, 0.88);
+}
+
+/* Bloc magasins alternatifs dans les cartes et modales (quand absent à Ris-Orangis) */
+.other-stores-box {
+  margin: 0 12px 6px 12px;
+  background: #fff3f2;
+  border: 1.5px solid #d42027;
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 10.5px;
+  color: #5c1014;
+  line-height: 1.28;
+}
+
+.other-stores-box strong {
+  display: block;
+  color: #b5171e;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 10px;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+.other-store-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.stock-ref-box.absent-ris {
+  background: linear-gradient(180deg, #c92a2a 0%, #96161b 100%);
+}
+
+.stock-ref-box.absent-ris .ref-code-pill {
+  background: #ffe3e3;
+  color: #8a1116;
+}
+
+.modal-stores-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.modal-store-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #ffffff;
+  border: 1.5px solid #c5cad2;
+  border-radius: 7px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+.modal-store-qty {
+  background: var(--cc-green);
+  color: #ffffff;
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 800;
+  font-size: 11.5px;
+  padding: 3px 9px;
+  border-radius: 99px;
 }
 
 /* Bandeau d'avertissement noir + bordure or/jaune (fidèle aux photos f1, f2, f4) */
@@ -1886,19 +2043,22 @@ body {
   filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.22));
 }
 
-/* Titre centré gras (identique à f2 & f4) */
+/* Titre centré gras (identique à f2 & f4, clampé à 3 lignes pour zéro chevauchement) */
 .oil-title {
   font-family: 'Montserrat', sans-serif;
   font-weight: 800;
-  font-size: 14.5px;
-  line-height: 1.24;
+  font-size: 13.5px;
+  line-height: 1.22;
   text-align: center;
   color: #1a1c20;
-  padding: 2px 14px 6px 14px;
-  min-height: 54px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  padding: 2px 12px 4px 12px;
+  margin-bottom: 4px;
+  min-height: 50px;
+  max-height: 56px;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
 }
 
 /* En-tête CARACTÉRISTIQUES + > En savoir + */

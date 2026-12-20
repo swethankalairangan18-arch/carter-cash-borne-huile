@@ -423,6 +423,19 @@ window.CARTER_VEHICLES_DB = (function () {
         high: "Au-delà de 150 000 km : 10W40 pour limiter les suintements.",
         vhigh: "Très fort kilométrage (> 220 000 km) : 15W40 minérale ou 10W40."
       }
+    },
+    ELECTRIC_EV: {
+      fap: false,
+      isElectric: true,
+      oemNorm: "100% Électrique — Pas d'huile moteur",
+      allowedViscosities: [],
+      recommendedByKm: { low: "AUCUNE", mid: "AUCUNE", high: "AUCUNE", vhigh: "AUCUNE" },
+      adviceByKm: {
+        low: "Véhicule 100% Électrique : pas d'huile moteur ! Vérifiez le filtre d'habitacle, le liquide de frein DOT 4 LV et le circuit de refroidissement batterie.",
+        mid: "Véhicule 100% Électrique : vidange moteur inutile. Remplacez le filtre d'habitacle chaque année et le liquide de frein DOT 4 LV tous les 2 ans.",
+        high: "Véhicule 100% Électrique > 150 000 km : pas d'huile moteur, mais une vidange de l'huile du réducteur électrique est conseillée.",
+        vhigh: "Véhicule 100% Électrique > 220 000 km : contrôlez l'huile du réducteur, le liquide de frein DOT 4 LV et le refroidissement batterie."
+      }
     }
   };
 
@@ -437,12 +450,14 @@ window.CARTER_VEHICLES_DB = (function () {
     {
       id: "renault", name: "RENAULT", region: "france", group: "renault", accent: "#d9a300",
       models: [
-        m("twingo", "Twingo", 1993, 2024, ["Essence", "Diesel"], "mini"),
+        m("twingo", "Twingo", 1993, 2024, ["Essence", "Diesel", "Électrique"], "mini"),
+        m("zoe", "Zoe (E-Tech Électrique)", 2012, 2024, ["Électrique"], "compact"),
+        m("r5-etech", "Renault 5 E-Tech", 2024, 2026, ["Électrique"], "compact"),
         m("clio", "Clio", 1990, 2026, ["Essence", "Diesel", "Hybride", "GPL"], "compact"),
         m("captur", "Captur", 2013, 2026, ["Essence", "Diesel", "Hybride", "GPL"], "compact"),
         m("modus", "Modus / Grand Modus", 2004, 2012, ["Essence", "Diesel"], "compact"),
-        m("megane", "Mégane", 1995, 2024, ["Essence", "Diesel", "Hybride"], "mid"),
-        m("scenic", "Scénic", 1996, 2023, ["Essence", "Diesel"], "mid"),
+        m("megane", "Mégane / Mégane E-Tech", 1995, 2026, ["Essence", "Diesel", "Hybride", "Électrique"], "mid"),
+        m("scenic", "Scénic / Scénic E-Tech", 1996, 2026, ["Essence", "Diesel", "Électrique"], "mid"),
         m("grand-scenic", "Grand Scénic", 2004, 2023, ["Essence", "Diesel"], "mid"),
         m("arkana", "Arkana", 2021, 2026, ["Essence", "Hybride"], "mid"),
         m("austral", "Austral", 2022, 2026, ["Essence", "Hybride"], "mid"),
@@ -471,10 +486,10 @@ window.CARTER_VEHICLES_DB = (function () {
         m("205", "205", 1983, 1998, ["Essence", "Diesel"], "classic"),
         m("206", "206 / 206+", 1998, 2012, ["Essence", "Diesel"], "compact"),
         m("207", "207", 2006, 2014, ["Essence", "Diesel"], "compact"),
-        m("208", "208", 2012, 2026, ["Essence", "Diesel", "Hybride"], "compact"),
+        m("208", "208 / e-208", 2012, 2026, ["Essence", "Diesel", "Hybride", "Électrique"], "compact"),
         m("306", "306", 1993, 2002, ["Essence", "Diesel"], "classic"),
         m("307", "307", 2001, 2008, ["Essence", "Diesel"], "mid"),
-        m("308", "308", 2007, 2026, ["Essence", "Diesel", "Hybride"], "mid"),
+        m("308", "308 / e-308", 2007, 2026, ["Essence", "Diesel", "Hybride", "Électrique"], "mid"),
         m("406", "406", 1995, 2004, ["Essence", "Diesel"], "large"),
         m("407", "407", 2004, 2011, ["Essence", "Diesel"], "large"),
         m("408", "408", 2022, 2026, ["Essence", "Hybride"], "mid"),
@@ -482,8 +497,8 @@ window.CARTER_VEHICLES_DB = (function () {
         m("607", "607", 2000, 2010, ["Essence", "Diesel"], "large"),
         m("807", "807", 2002, 2014, ["Essence", "Diesel"], "large"),
         m("1007", "1007", 2005, 2009, ["Essence", "Diesel"], "compact"),
-        m("2008", "2008", 2013, 2026, ["Essence", "Diesel", "Hybride"], "compact"),
-        m("3008", "3008", 2009, 2026, ["Essence", "Diesel", "Hybride"], "mid"),
+        m("2008", "2008 / e-2008", 2013, 2026, ["Essence", "Diesel", "Hybride", "Électrique"], "compact"),
+        m("3008", "3008 / e-3008", 2009, 2026, ["Essence", "Diesel", "Hybride", "Électrique"], "mid"),
         m("4008", "4008", 2012, 2017, ["Diesel", "Essence"], "mid"),
         m("5008", "5008", 2009, 2026, ["Essence", "Diesel", "Hybride"], "large"),
         m("rcz", "RCZ", 2010, 2015, ["Essence", "Diesel"], "mid"),
@@ -501,10 +516,10 @@ window.CARTER_VEHICLES_DB = (function () {
         m("saxo", "Saxo", 1996, 2003, ["Essence", "Diesel"], "mini"),
         m("c1", "C1", 2005, 2022, ["Essence", "Diesel"], "mini"),
         m("c2", "C2", 2003, 2009, ["Essence", "Diesel"], "mini"),
-        m("c3", "C3", 2002, 2026, ["Essence", "Diesel", "Hybride"], "compact"),
+        m("c3", "C3 / ë-C3", 2002, 2026, ["Essence", "Diesel", "Hybride", "Électrique"], "compact"),
         m("c3-picasso", "C3 Picasso", 2009, 2017, ["Essence", "Diesel"], "compact"),
-        m("c3-aircross", "C3 Aircross", 2017, 2026, ["Essence", "Diesel", "Hybride"], "compact"),
-        m("c4", "C4", 2004, 2026, ["Essence", "Diesel", "Hybride"], "mid"),
+        m("c3-aircross", "C3 Aircross", 2017, 2026, ["Essence", "Diesel", "Hybride", "Électrique"], "compact"),
+        m("c4", "C4 / ë-C4", 2004, 2026, ["Essence", "Diesel", "Hybride", "Électrique"], "mid"),
         m("c4-cactus", "C4 Cactus", 2014, 2020, ["Essence", "Diesel"], "compact"),
         m("c4-picasso", "C4 Picasso / Grand Picasso", 2006, 2018, ["Essence", "Diesel"], "mid"),
         m("c4-spacetourer", "C4 SpaceTourer", 2018, 2022, ["Essence", "Diesel"], "mid"),
@@ -538,6 +553,7 @@ window.CARTER_VEHICLES_DB = (function () {
     {
       id: "dacia", name: "DACIA", region: "france", group: "renault", accent: "#4e6151",
       models: [
+        m("spring", "Spring (Électrique)", 2021, 2026, ["Électrique"], "mini"),
         m("sandero", "Sandero", 2008, 2026, ["Essence", "Diesel", "GPL"], "compact"),
         m("sandero-stepway", "Sandero Stepway", 2009, 2026, ["Essence", "Diesel", "GPL"], "compact"),
         m("logan", "Logan", 2004, 2024, ["Essence", "Diesel", "GPL"], "compact"),
@@ -559,7 +575,8 @@ window.CARTER_VEHICLES_DB = (function () {
         m("proceed", "ProCeed", 2008, 2026, ["Essence", "Diesel"], "mid"),
         m("xceed", "XCeed", 2019, 2026, ["Essence", "Diesel", "Hybride"], "mid"),
         m("stonic", "Stonic", 2017, 2026, ["Essence", "Diesel"], "compact"),
-        m("niro", "Niro", 2016, 2026, ["Hybride"], "mid"),
+        m("niro", "Niro / Niro EV", 2016, 2026, ["Hybride", "Électrique"], "mid"),
+        m("ev3", "EV3 / EV6 / EV9", 2021, 2026, ["Électrique"], "mid"),
         m("soul", "Soul", 2009, 2020, ["Essence", "Diesel"], "compact"),
         m("venga", "Venga", 2010, 2019, ["Essence", "Diesel"], "compact"),
         m("carens", "Carens", 2002, 2018, ["Essence", "Diesel"], "mid"),
@@ -581,10 +598,10 @@ window.CARTER_VEHICLES_DB = (function () {
         m("ix20", "ix20", 2010, 2019, ["Essence", "Diesel"], "compact"),
         m("ix35", "ix35", 2010, 2015, ["Diesel", "Essence"], "mid"),
         m("bayon", "Bayon", 2021, 2026, ["Essence"], "compact"),
-        m("kona", "Kona", 2017, 2026, ["Essence", "Diesel", "Hybride"], "compact"),
+        m("kona", "Kona / Kona EV", 2017, 2026, ["Essence", "Diesel", "Hybride", "Électrique"], "compact"),
         m("tucson", "Tucson", 2004, 2026, ["Essence", "Diesel", "Hybride"], "mid"),
         m("santa-fe", "Santa Fe", 2001, 2026, ["Diesel", "Hybride", "Essence"], "large"),
-        m("ioniq", "Ioniq (Hybride / PHEV)", 2016, 2022, ["Hybride"], "mid"),
+        m("ioniq", "Ioniq / Ioniq 5 / Ioniq 6", 2016, 2026, ["Hybride", "Électrique"], "mid"),
         m("getz", "Getz", 2002, 2009, ["Essence", "Diesel"], "mini"),
         m("accent", "Accent", 1995, 2018, ["Essence", "Diesel"], "compact"),
         m("elantra", "Elantra", 1995, 2024, ["Essence", "Diesel", "Hybride"], "mid"),
@@ -716,13 +733,15 @@ window.CARTER_VEHICLES_DB = (function () {
       id: "mg", name: "MG", region: "asia", group: "japan", accent: "#b81d24",
       models: [
         m("mg3", "MG3 / MG3 Hybrid+", 2018, 2026, ["Hybride", "Essence"], "compact"),
-        m("zs", "ZS / ZS Hybrid+", 2019, 2026, ["Essence", "Hybride"], "mid"),
+        m("mg4", "MG4 Electric", 2022, 2026, ["Électrique"], "mid"),
+        m("zs", "ZS / ZS Hybrid+ / ZS EV", 2019, 2026, ["Essence", "Hybride", "Électrique"], "mid"),
         m("hs", "HS / EHS", 2020, 2026, ["Essence", "Hybride"], "large")
       ]
     },
     {
       id: "byd", name: "BYD", region: "asia", group: "japan", accent: "#1d1f24",
       models: [
+        m("dolphin", "Dolphin / Atto 3 / Seal (Électrique)", 2023, 2026, ["Électrique"], "mid"),
         m("seal-u-dmi", "Seal U DM-i (Hybride)", 2024, 2026, ["Hybride"], "large")
       ]
     },
@@ -746,7 +765,8 @@ window.CARTER_VEHICLES_DB = (function () {
     {
       id: "volkswagen", name: "VOLKSWAGEN", region: "germany", group: "vag", accent: "#003c7e",
       models: [
-        m("up", "Up! / Lupo / Fox", 1998, 2023, ["Essence", "Diesel"], "mini"),
+        m("id3", "ID.3 / ID.4 / ID.5 / ID.Buzz", 2020, 2026, ["Électrique"], "mid"),
+        m("up", "Up! / e-Up! / Lupo / Fox", 1998, 2023, ["Essence", "Diesel", "Électrique"], "mini"),
         m("polo", "Polo", 1994, 2026, ["Essence", "Diesel"], "compact"),
         m("golf", "Golf", 1991, 2026, ["Essence", "Diesel", "Hybride"], "mid"),
         m("golf-plus", "Golf Plus / Sportsvan", 2005, 2020, ["Essence", "Diesel"], "mid"),
@@ -860,7 +880,7 @@ window.CARTER_VEHICLES_DB = (function () {
     {
       id: "fiat", name: "FIAT", region: "europe", group: "fiat", accent: "#9a1324",
       models: [
-        m("500", "500 / Abarth 500", 2007, 2026, ["Essence", "Diesel", "Hybride"], "mini"),
+        m("500", "500 / 500e / Abarth 500", 2007, 2026, ["Essence", "Diesel", "Hybride", "Électrique"], "mini"),
         m("500x", "500X", 2015, 2025, ["Essence", "Diesel", "Hybride"], "compact"),
         m("500l", "500L", 2012, 2022, ["Essence", "Diesel"], "compact"),
         m("600", "600 Hybrid", 2024, 2026, ["Hybride"], "compact"),
@@ -1007,6 +1027,15 @@ window.CARTER_VEHICLES_DB = (function () {
       ]
     },
     {
+      id: "tesla", name: "TESLA", region: "america", group: "ev", accent: "#cc0000",
+      models: [
+        m("model-3", "Model 3", 2019, 2026, ["Électrique"], "mid"),
+        m("model-y", "Model Y", 2021, 2026, ["Électrique"], "large"),
+        m("model-s", "Model S", 2013, 2026, ["Électrique"], "large"),
+        m("model-x", "Model X", 2016, 2026, ["Électrique"], "large")
+      ]
+    },
+    {
       id: "dodge-chrysler", name: "DODGE / CHRYSLER", region: "america", group: "us", accent: "#b81d24",
       models: [
         m("ram", "RAM 1500", 2002, 2026, ["Essence", "Diesel"], "large"),
@@ -1042,6 +1071,16 @@ window.CARTER_VEHICLES_DB = (function () {
     const g = brand.group;
     const sz = model.sizeClass;
     const list = [];
+
+    // 0. Véhicule 100% ÉLECTRIQUE (EV) — zéro huile moteur !
+    if (fuel === "Électrique") {
+      list.push(
+        makeEngine("ev-100", "EV", "100% Électrique — Moteur synchrone / Réducteur 1 vitesse", y, "Électrique", 0, "ELECTRIC_EV", {
+          dateLabel: `Année ${y}`
+        })
+      );
+      return list;
+    }
 
     // Cas particuliers exacts (ex : les véhicules photographiés par l'utilisateur)
     if (brand.id === "citroen" && model.id === "c3-picasso" && fuel === "Diesel") {

@@ -4,6 +4,7 @@
 
 (function () {
   const DATA = window.CARTER_DATA;
+  const PARTS = window.CARTER_PARTS_CATALOG;
 
   const state = {
     // Ouvre directement sur l'étape 1 (choix de la marque sans plaque)
@@ -11,9 +12,13 @@
     selectedVehicle: null, // { brand, model, year, fuel, engine }
     km: 150000,
 
+    // Catégorie active parmi les 4 cases : "oils" | "filters" | "coolants" | "fluids"
+    activeCategory: "oils",
+    activeSubcat: "ALL",
+
     // État du sélecteur 6 étapes
     selectorStep: 1, // 1: Marque, 2: Modèle, 3: Année, 4: Carburant, 5: Cylindrée, 6: FAP
-    selectedRegion: "all", // "all" | "france" | "asia" | "germany" | "europe" | "america"
+    selectedRegion: "all",
     draftBrandId: null,
     draftModelId: null,
     draftYear: null,
@@ -21,7 +26,7 @@
     draftEngine: null,
     searchQuery: "",
 
-    // Filtres & Tri sur l'écran Huile Moteur
+    // Filtres & Tri sur Case 1 : Huile Moteur
     selectedViscosity: "ALL",
     sortBy: "recommended", // "recommended" | "viscosity" | "price"
     formatFilter: "all", // "all" | "5" | "1" | "fap"
@@ -50,6 +55,10 @@
     quickPresetChips: document.getElementById("quickPresetChips"),
 
     oilsScreen: document.getElementById("oilsScreen"),
+    categoryCasesBar: document.getElementById("categoryCasesBar"),
+    warningBannerText: document.getElementById("warningBannerText"),
+    mileageControlBar: document.getElementById("mileageControlBar"),
+    categoryNoticesBar: document.getElementById("categoryNoticesBar"),
     kmMinusBtn: document.getElementById("kmMinusBtn"),
     kmPlusBtn: document.getElementById("kmPlusBtn"),
     kmExactDisplay: document.getElementById("kmExactDisplay"),
@@ -606,7 +615,8 @@
       Essence: { badge: "SP", bg: "#1c8c3d", sub: "Sans Plomb 95 / 98 / E10" },
       Diesel: { badge: "B7", bg: "#c99600", sub: "Gazole (avec ou sans FAP)" },
       Hybride: { badge: "HYB", bg: "#1864ab", sub: "Hybride Essence / Rechargeable" },
-      GPL: { badge: "GPL", bg: "#2b6cb0", sub: "Essence + GPL / ECO-G" }
+      GPL: { badge: "GPL", bg: "#2b6cb0", sub: "Essence + GPL / ECO-G" },
+      Électrique: { badge: "EV", bg: "#0c8599", sub: "100% Électrique (zéro huile moteur)" }
     };
 
     els.selectorBody.innerHTML = `
@@ -673,6 +683,11 @@
     els.selectorBody.querySelectorAll(".cylindree-card").forEach((card) => {
       card.addEventListener("click", () => {
         state.draftEngine = engines[Number(card.dataset.idx)];
+        // Sur un véhicule 100% électrique, pas d'échappement ni de FAP -> passe directement au catalogue !
+        if (state.draftFuel === "Électrique" || state.draftEngine.isElectric) {
+          applyVehicleSelection(brand, model, state.draftYear, state.draftFuel, state.draftEngine, state.km);
+          return;
+        }
         state.selectorStep = 6;
         renderSelector();
       });
@@ -769,6 +784,8 @@
   function applyVehicleSelection(brand, model, year, fuel, engine, km) {
     state.selectedVehicle = { brand, model, year, fuel, engine };
     state.km = km || 150000;
+    state.activeCategory = "oils";
+    state.activeSubcat = "ALL";
     state.selectedViscosity = "ALL";
     state.formatFilter = "all";
     state.sortBy = "recommended";
@@ -776,7 +793,7 @@
 
     renderHeader();
     renderViewChrome();
-    renderOilsScreen();
+    renderActiveCategory();
     els.oilCardsTrack.scrollLeft = 0;
   }
 
@@ -830,10 +847,390 @@
     return list;
   }
 
+  function renderPartVisualSvg(item) {
+    const t = item.iconType || "gear-oil";
+    if (t === "filter-oil") {
+      return `
+        <svg class="oil-can-svg" viewBox="0 0 96 110" aria-hidden="true">
+          <rect x="20" y="16" width="56" height="82" rx="8" fill="#234078" stroke="#152442" stroke-width="2"/>
+          <rect x="24" y="10" width="48" height="10" rx="3" fill="#b8bec8" stroke="#454a54" stroke-width="1.5"/>
+          <ellipse cx="48" cy="14" rx="18" ry="3" fill="#2b2e35"/>
+          <rect x="26" y="40" width="44" height="32" rx="4" fill="#ffffff"/>
+          <rect x="26" y="40" width="44" height="11" rx="2" fill="#d42027"/>
+          <text x="48" y="48.5" text-anchor="middle" fill="#fff" font-family="Montserrat,sans-serif" font-weight="900" font-size="7.5">${item.brand.slice(0, 8)}</text>
+          <text x="48" y="64" text-anchor="middle" fill="#1b1d22" font-family="Montserrat,sans-serif" font-weight="900" font-size="8.5">HUILE</text>
+        </svg>`;
+    }
+    if (t === "filter-air" || t === "filter-cabin") {
+      const fill = t === "filter-cabin" ? "#6d7480" : "#e8be4a";
+      const frame = t === "filter-cabin" ? "#2e323a" : "#c75d1a";
+      return `
+        <svg class="oil-can-svg" viewBox="0 0 110 100" aria-hidden="true">
+          <rect x="10" y="18" width="90" height="66" rx="6" fill="${frame}"/>
+          <rect x="17" y="25" width="76" height="52" rx="2" fill="${fill}"/>
+          <g stroke="rgba(0,0,0,0.28)" stroke-width="2.2">
+            <line x1="25" y1="25" x2="25" y2="77"/><line x1="33" y1="25" x2="33" y2="77"/>
+            <line x1="41" y1="25" x2="41" y2="77"/><line x1="49" y1="25" x2="49" y2="77"/>
+            <line x1="57" y1="25" x2="57" y2="77"/><line x1="65" y1="25" x2="65" y2="77"/>
+            <line x1="73" y1="25" x2="73" y2="77"/><line x1="81" y1="25" x2="81" y2="77"/>
+          </g>
+          <rect x="28" y="42" width="54" height="18" rx="3" fill="rgba(255,255,255,0.92)"/>
+          <text x="55" y="54" text-anchor="middle" fill="#1c1e22" font-family="Montserrat,sans-serif" font-weight="900" font-size="8">${t === "filter-cabin" ? "HABITACLE" : "AIR MOTEUR"}</text>
+        </svg>`;
+    }
+    if (t === "filter-fuel") {
+      return `
+        <svg class="oil-can-svg" viewBox="0 0 96 110" aria-hidden="true">
+          <rect x="30" y="6" width="7" height="14" rx="2" fill="#2d3138"/>
+          <rect x="59" y="6" width="7" height="14" rx="2" fill="#2d3138"/>
+          <rect x="22" y="18" width="52" height="80" rx="8" fill="#cfd4dc" stroke="#535964" stroke-width="2"/>
+          <rect x="22" y="18" width="52" height="15" rx="4" fill="#22252b"/>
+          <rect x="27" y="45" width="42" height="30" rx="4" fill="#ffffff"/>
+          <text x="48" y="58" text-anchor="middle" fill="#b5171e" font-family="Montserrat,sans-serif" font-weight="900" font-size="8">${item.brand.slice(0, 8)}</text>
+          <text x="48" y="69" text-anchor="middle" fill="#1e2026" font-family="Montserrat,sans-serif" font-weight="800" font-size="7.5">CARBURANT</text>
+        </svg>`;
+    }
+    if (t.startsWith("coolant")) {
+      const col = t.includes("yellow") ? "#d4c31e" : (t.includes("pink") ? "#d6336c" : "#1c7ed6");
+      return `
+        <svg class="oil-can-svg" viewBox="0 0 116 122" aria-hidden="true">
+          <rect x="22" y="6" width="18" height="10" rx="2.5" fill="#1c1f24"/>
+          <path d="M20 18 L66 15 C84 14 96 22 99 39 L104 99 C105 110 99 116 89 116 L24 116 C15 116 11 110 11 101 L12 31 C12 23 15 18 20 18 Z" fill="#f1f3f5" stroke="#495057" stroke-width="1.6"/>
+          <path d="M12 68 L101 68 L103 99 C104 109 98 115 89 115 L24 115 C16 115 12 109 12 100 Z" fill="${col}" opacity="0.88"/>
+          <path d="M77 32 C85 33 89 40 90 51 L91 66 C91 71 87 74 82 74 C78 74 76 70 76 65 L75 39 C75 34 75 32 77 32 Z" fill="#eceef0" stroke="#495057" stroke-width="1.5"/>
+          <rect x="20" y="38" width="52" height="58" rx="4" fill="#ffffff" stroke="rgba(0,0,0,0.16)"/>
+          <rect x="22" y="40" width="48" height="14" rx="2" fill="${col}"/>
+          <text x="46" y="50" text-anchor="middle" fill="#ffffff" font-family="Montserrat,sans-serif" font-weight="900" font-size="8">-35°C</text>
+          <text x="46" y="68" text-anchor="middle" fill="#1c1e22" font-family="Montserrat,sans-serif" font-weight="900" font-size="7.5">LIQUIDE</text>
+          <text x="46" y="79" text-anchor="middle" fill="#1c1e22" font-family="Montserrat,sans-serif" font-weight="800" font-size="7">REFROID.</text>
+          <text x="46" y="91" text-anchor="middle" fill="${col}" font-family="Montserrat,sans-serif" font-weight="900" font-size="8">${t === "coolant-1l" ? "1L" : "5L"}</text>
+        </svg>`;
+    }
+    // Bidon 1L / 2L Boîte / Frein / DA / Hydraulique
+    const bottleColors = {
+      "gear-oil": { body: "#2b4270", band: "#e0a800", txt: "BOÎTE" },
+      "gear-atf": { body: "#8c1822", band: "#e6b800", txt: "ATF / BVA" },
+      "brake-fluid": { body: "#22252b", band: "#e03131", txt: "DOT 4" },
+      "steering-fluid": { body: "#1d5c3a", band: "#78b82a", txt: "DIRECTION" },
+      "hydraulic-fluid": { body: "#c45d14", band: "#22252b", txt: "HYDR." }
+    };
+    const bc = bottleColors[t] || bottleColors["gear-oil"];
+    return `
+      <svg class="oil-can-svg" viewBox="0 0 90 120" aria-hidden="true">
+        <rect x="33" y="4" width="22" height="10" rx="2.5" fill="#1a1c20"/>
+        <path d="M35 14 L53 14 L67 34 L67 110 C67 114 64 116 60 116 L28 116 C24 116 21 114 21 110 L21 36 Z" fill="${bc.body}" stroke="#14161a" stroke-width="1.5"/>
+        <rect x="25" y="42" width="38" height="58" rx="4" fill="#ffffff"/>
+        <rect x="25" y="42" width="38" height="14" rx="2" fill="${bc.band}"/>
+        <text x="44" y="52" text-anchor="middle" fill="#ffffff" font-family="Montserrat,sans-serif" font-weight="900" font-size="7.5">${bc.txt}</text>
+        <text x="44" y="71" text-anchor="middle" fill="#1c1e22" font-family="Montserrat,sans-serif" font-weight="900" font-size="7.2">${item.brand.slice(0, 9)}</text>
+        <text x="44" y="88" text-anchor="middle" fill="#495057" font-family="Roboto,sans-serif" font-weight="700" font-size="7">${item.ref}</text>
+      </svg>`;
+  }
+
+  function renderActiveCategory() {
+    // Met à jour l'onglet actif des 4 cases
+    els.categoryCasesBar.querySelectorAll(".cat-case-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.cat === state.activeCategory);
+    });
+
+    const catTitles = {
+      oils: "HUILE MOTEUR",
+      filters: "FILTRES (HUILE, AIR, CARBURANT, HABITACLE)",
+      coolants: "LIQUIDES DE REFROIDISSEMENT",
+      fluids: "BOÎTE, PONT, FREIN, DIRECTION & HYDRAULIQUE"
+    };
+    els.subnavTitle.textContent = catTitles[state.activeCategory] || "HUILE MOTEUR";
+
+    if (state.activeCategory === "oils") {
+      els.warningBannerText.textContent =
+        "Afin de vous assurer de la compatibilité d'une huile avec votre moteur, merci de vérifier la norme constructeur sur l'emballage du produit.";
+      renderOilsScreen();
+    } else {
+      renderPartsCategory(state.activeCategory);
+    }
+  }
+
+  function renderPartsCategory(cat) {
+    const sel = state.selectedVehicle;
+    if (!sel) return;
+    const { brand, model, year, fuel, engine } = sel;
+
+    els.mileageControlBar.classList.add("hidden");
+
+    let result = { items: [], notices: [] };
+    let subcatDefs = [];
+    if (cat === "filters") {
+      result = PARTS.getRecommendedFilters(brand, model, year, fuel, engine);
+      els.warningBannerText.textContent =
+        "Filtres préconisés pour votre motorisation — vérifiez la référence exacte et les dimensions au comptoir Carter-Cash Ris-Orangis.";
+      subcatDefs = [
+        { id: "huile", label: "Huile" },
+        { id: "air", label: "Air" },
+        { id: "carburant", label: "Carburant" },
+        { id: "habitacle", label: "Habitacle" }
+      ];
+    } else if (cat === "coolants") {
+      result = PARTS.getRecommendedCoolants(brand, model, year, fuel, engine);
+      els.warningBannerText.textContent =
+        "Attention : respectez strictement la norme constructeur du liquide de refroidissement (ne pas mélanger les technologies incompatibles).";
+      subcatDefs = [
+        { id: "oem", label: "Norme OEM" },
+        { id: "ev", label: "Spécial EV" },
+        { id: "appoint", label: "Appoint 1L" }
+      ];
+    } else {
+      result = PARTS.getRecommendedFluids(brand, model, year, fuel, engine);
+      els.warningBannerText.textContent =
+        "Normes de boîte, pont, frein et direction strictes : si un produit est absent à Ris-Orangis (91), les magasins Carter-Cash proches en stock sont indiqués.";
+      subcatDefs = [
+        { id: "boite_manuelle", label: "Boîte man." },
+        { id: "boite_auto", label: "Boîte auto" },
+        { id: "boite_pont", label: "Boîte/Pont" },
+        { id: "frein", label: "Frein" },
+        { id: "direction", label: "Direction" },
+        { id: "hydraulique", label: "Hydraulique" }
+      ];
+    }
+
+    const allItems = result.items;
+    const notices = result.notices.slice();
+
+    // Alerte globale si au moins un produit préconisé est absent à Ris-Orangis
+    const absentItems = allItems.filter((it) => !it.inStockRis);
+    if (absentItems.length > 0) {
+      notices.unshift({
+        type: "warn",
+        title: `Indisponible en stock au magasin Carter-Cash Ris-Orangis (${absentItems.length} article${absentItems.length > 1 ? "s" : ""})`,
+        text: "Certaines normes spécifiques (boîte auto DSG/ZF/WS, liquide EV, CHF 11S, LDS...) ne sont pas stockées à Ris-Orangis (91) : consultez sur chaque carte la liste des autres magasins Carter-Cash proches où elles sont disponibles !"
+      });
+    }
+
+    if (notices.length > 0) {
+      els.categoryNoticesBar.classList.remove("hidden");
+      els.categoryNoticesBar.innerHTML = notices.map((n) => `
+        <div class="expert-notice ${n.type === "warn" ? "warn" : ""}">
+          <strong>${n.title} :</strong> ${n.text}
+        </div>
+      `).join("");
+    } else {
+      els.categoryNoticesBar.classList.add("hidden");
+      els.categoryNoticesBar.innerHTML = "";
+    }
+
+    // Sidebar gauche sous-catégories
+    els.viscAllBtn.classList.toggle("active", state.activeSubcat === "ALL");
+    els.viscosityList.innerHTML = subcatDefs.map((sc) => {
+      const cnt = allItems.filter((it) => it.subcat === sc.id).length;
+      const isAct = state.activeSubcat === sc.id;
+      return `
+        <button type="button" class="visc-tile ${isAct ? "active" : ""} ${cnt === 0 ? "disabled-visc" : ""}" data-subcat="${sc.id}">
+          <span class="visc-code" style="font-size:12.5px;">${sc.label}</span>
+          <span class="visc-meta">${cnt} réf.</span>
+        </button>
+      `;
+    }).join("");
+
+    els.viscosityList.querySelectorAll(".visc-tile").forEach((tile) => {
+      tile.addEventListener("click", () => {
+        const sc = tile.dataset.subcat;
+        state.activeSubcat = state.activeSubcat === sc ? "ALL" : sc;
+        renderPartsCategory(cat);
+        els.oilCardsTrack.scrollLeft = 0;
+      });
+    });
+
+    // Filtrage par sous-catégorie + filtre stock Ris-Orangis
+    let shown = allItems.slice();
+    if (state.activeSubcat !== "ALL") {
+      shown = shown.filter((it) => it.subcat === state.activeSubcat);
+    }
+    if (state.onlyInStock) {
+      shown = shown.filter((it) => it.inStockRis);
+    }
+
+    const inStockRisCount = shown.filter((it) => it.inStockRis).length;
+    els.stockCountVal.textContent = inStockRisCount;
+    els.stockFilterBtn.classList.toggle("active-filter", state.onlyInStock);
+    els.stockBtnLabel.textContent = state.onlyInStock ? "Ris seul" : "En stock";
+    els.cardsCounter.textContent = `${shown.length} produit${shown.length > 1 ? "s" : ""}`;
+
+    if (shown.length === 0) {
+      els.oilCardsTrack.innerHTML = `
+        <div class="empty-oils-card">
+          <h3>Aucun article préconisé dans cette sous-catégorie</h3>
+          <p>Cette pièce ou ce fluide n'est pas nécessaire sur votre ${brand.name} ${model.name} (${year} • ${fuel}), ou est filtré par « En stock ».</p>
+          <button type="button" id="resetPartFilterBtn" class="btn-red-kiosk">Voir tous les articles préconisés</button>
+        </div>
+      `;
+      const rb = document.getElementById("resetPartFilterBtn");
+      if (rb) {
+        rb.addEventListener("click", () => {
+          state.activeSubcat = "ALL";
+          state.onlyInStock = false;
+          renderPartsCategory(cat);
+        });
+      }
+      updateRedScrollbar();
+      return;
+    }
+
+    els.oilCardsTrack.innerHTML = shown.map((item) => {
+      const { euros, cents } = formatPriceParts(item.price);
+      const storesPreview = (item.otherStores || []).slice(0, 3);
+      return `
+        <article class="oil-card ${item.inStockRis ? "is-recommended-km" : ""}">
+          <div class="km-match-ribbon ${item.inStockRis ? "ideal" : "warn-fap"}">
+            ${item.inStockRis ? "★ PRÉCONISÉ" : "ABSENT RIS-ORANGIS"}
+          </div>
+
+          <div class="oil-visual-wrap">${renderPartVisualSvg(item)}</div>
+          <h2 class="oil-title">${item.title}</h2>
+
+          <div class="oil-specs-header">
+            <span class="specs-heading">${item.subcatLabel}</span>
+            <button type="button" class="more-info-btn" data-part-id="${item.id}">&gt; En savoir +</button>
+          </div>
+
+          <div class="oil-specs-list">
+            <div class="spec-row"><strong>${item.spec1Label} :</strong> ${item.spec1Val}</div>
+            <div class="spec-row"><strong>${item.spec2Label} :</strong> ${item.spec2Val}</div>
+            <div class="spec-row"><strong>${item.spec3Label} :</strong> ${item.spec3Val}</div>
+          </div>
+
+          ${!item.inStockRis && storesPreview.length > 0 ? `
+            <div class="other-stores-box">
+              <strong>Indisponible à Ris-Orangis — Dispo dans :</strong>
+              ${storesPreview.map((s) => `
+                <div class="other-store-line">
+                  <span>• ${s.store.name.replace("Carter-Cash ", "")} (${s.store.dept}) — ${s.store.distanceKm} km</span>
+                  <span><strong>${s.qty} en stock</strong></span>
+                </div>
+              `).join("")}
+            </div>
+          ` : `<div class="oil-qr-wrap">${renderQrSvg(item.ref)}</div>`}
+
+          <div class="oil-card-footer">
+            <div class="stock-ref-box ${item.inStockRis ? "" : "absent-ris"}">
+              <span class="stock-status-txt">${item.inStockRis ? "EN STOCK RIS (91)" : "ABSENT RIS-ORANGIS"}</span>
+              <span class="ref-label-txt">${item.inStockRis ? "Référence en rayon :" : `Dispo dans ${(item.otherStores || []).length} magasin(s) :`}</span>
+              <span class="ref-code-pill">${item.ref}</span>
+            </div>
+            <div class="price-box">
+              <div class="price-red">
+                <span class="price-euros">${euros}</span><span class="price-cents">,${cents}€</span>
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }).join("");
+
+    els.oilCardsTrack.querySelectorAll(".more-info-btn[data-part-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const found = shown.find((x) => x.id === btn.dataset.partId);
+        if (found) openPartModal(found);
+      });
+    });
+
+    requestAnimationFrame(updateRedScrollbar);
+  }
+
+  function openPartModal(item) {
+    const sel = state.selectedVehicle;
+    const { euros, cents } = formatPriceParts(item.price);
+    els.oilModalTitle.textContent = `${item.subcatLabel} — Réf. ${item.ref}`;
+    els.oilModalBody.innerHTML = `
+      <div class="modal-oil-top">
+        <div style="display:flex;justify-content:center">${renderPartVisualSvg(item)}</div>
+        <div>
+          <h3 style="font-family:Montserrat,sans-serif;font-size:17px;font-weight:900;margin-bottom:6px;">${item.title}</h3>
+          <p style="font-size:13.5px;color:#3d414a;line-height:1.4;margin-bottom:10px;">${item.summary}</p>
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+            <span style="background:${item.inStockRis ? '#72a024' : '#c92a2a'};color:#fff;font-family:Montserrat,sans-serif;font-weight:800;font-size:12px;padding:4px 10px;border-radius:5px;">
+              ${item.inStockRis ? `EN STOCK — Ris-Orangis (91) • ${item.stockQty} en rayon` : "INDISPONIBLE À RIS-ORANGIS (91)"}
+            </span>
+            <span style="font-family:Montserrat,sans-serif;font-weight:900;font-size:24px;color:#c82027;">${euros},${cents}€</span>
+          </div>
+        </div>
+      </div>
+
+      ${!item.inStockRis ? `
+        <div class="modal-km-verdict warn">
+          <strong>Produit préconisé indisponible au magasin Carter-Cash Ris-Orangis (91) :</strong><br/>
+          Ne prenez pas une norme incompatible ! Ce produit est disponible en stock dans les magasins Carter-Cash suivants :
+          <div class="modal-stores-list">
+            ${(item.otherStores || []).map((s) => `
+              <div class="modal-store-row">
+                <div>
+                  <strong>${s.store.name} (${s.store.dept})</strong><br/>
+                  <span style="font-size:12px;color:#555">${s.store.address} — à ~${s.store.distanceKm} km de Ris-Orangis</span>
+                </div>
+                <span class="modal-store-qty">${s.qty} en stock</span>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      ` : `
+        <div class="modal-km-verdict ideal">
+          <strong>Préconisé pour votre ${sel.brand.name} ${sel.model.name} (${sel.year})</strong> et disponible immédiatement en rayon à Carter-Cash Ris-Orangis (91130).
+        </div>
+      `}
+
+      <div class="modal-specs-grid">
+        <div><strong>${item.spec1Label} :</strong> ${item.spec1Val}</div>
+        <div><strong>${item.spec2Label} :</strong> ${item.spec2Val}</div>
+        <div><strong>${item.spec3Label} :</strong> ${item.spec3Val}</div>
+        <div><strong>Référence magasin :</strong> ${item.ref}</div>
+      </div>
+    `;
+    els.oilModalBackdrop.classList.remove("hidden");
+  }
+
   function renderOilsScreen() {
     const sel = state.selectedVehicle;
     if (!sel) return;
-    const { engine } = sel;
+    const { brand, model, year, fuel, engine } = sel;
+
+    // Cas spécial : Véhicule 100% ÉLECTRIQUE -> ZÉRO huile moteur !
+    if (fuel === "Électrique" || engine.isElectric) {
+      els.mileageControlBar.classList.add("hidden");
+      els.categoryNoticesBar.classList.add("hidden");
+      els.stockCountVal.textContent = "0";
+      els.cardsCounter.textContent = "0 huile moteur";
+      els.viscAllBtn.classList.add("active");
+      els.viscosityList.innerHTML = DATA.VISCOSITIES.map((visc) => `
+        <button type="button" class="visc-tile disabled-visc" disabled>
+          <span class="visc-code">${visc}</span>
+          <span class="visc-meta">EV</span>
+        </button>
+      `).join("");
+      els.oilCardsTrack.innerHTML = `
+        <div class="empty-oils-card">
+          <h3>⚡ Véhicule 100% Électrique (${brand.name} ${model.name} ${year})</h3>
+          <p><strong>Aucune huile moteur n'est nécessaire</strong> sur un véhicule 100% électrique (pas de moteur thermique, pas de vidange moteur).</p>
+          <p>Sélectionnez les autres cases d'entretien préconisées pour votre véhicule électrique :</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px;">
+            <button type="button" class="btn-red-kiosk" id="evJumpFilters">🔧 Voir le Filtre d'habitacle</button>
+            <button type="button" class="btn-red-kiosk" id="evJumpCoolants" style="background:#1864ab;">❄️ Refroidissement Batterie EV</button>
+            <button type="button" class="btn-red-kiosk" id="evJumpFluids" style="background:#1f1c6b;">⚙️ Frein DOT 4 LV &amp; Réducteur EV</button>
+          </div>
+        </div>
+      `;
+      document.getElementById("evJumpFilters")?.addEventListener("click", () => {
+        state.activeCategory = "filters"; state.activeSubcat = "ALL"; renderActiveCategory();
+      });
+      document.getElementById("evJumpCoolants")?.addEventListener("click", () => {
+        state.activeCategory = "coolants"; state.activeSubcat = "ALL"; renderActiveCategory();
+      });
+      document.getElementById("evJumpFluids")?.addEventListener("click", () => {
+        state.activeCategory = "fluids"; state.activeSubcat = "ALL"; renderActiveCategory();
+      });
+      updateRedScrollbar();
+      return;
+    }
+
+    els.mileageControlBar.classList.remove("hidden");
+    els.categoryNoticesBar.classList.add("hidden");
     const bracket = DATA.getBracketForKm(state.km);
     const recVisc = engine.recommendedByKm[bracket.id];
 
@@ -1139,7 +1536,7 @@
           state.draftYear = sel.year;
           state.draftFuel = sel.fuel;
           state.draftEngine = sel.engine;
-          openSelector(6);
+          openSelector(sel.fuel === "Électrique" || sel.engine.isElectric ? 5 : 6);
         } else {
           openSelector(1);
         }
@@ -1150,9 +1547,20 @@
         } else if (state.selectedVehicle) {
           state.view = "oils";
           renderViewChrome();
-          renderOilsScreen();
+          renderActiveCategory();
         }
       }
+    });
+
+    // Bascule entre les 4 grandes cases (Huile Moteur, Filtres, Refroidissement, Boîte/Frein/Hydr.)
+    els.categoryCasesBar.querySelectorAll(".cat-case-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.activeCategory = btn.dataset.cat;
+        state.activeSubcat = "ALL";
+        state.onlyInStock = false;
+        renderActiveCategory();
+        els.oilCardsTrack.scrollLeft = 0;
+      });
     });
 
     // Clic sur les 6 pastilles d'étapes
@@ -1195,10 +1603,10 @@
       renderSelector();
     });
 
-    // Filtre Stock
+    // Filtre Stock (fonctionne sur les 4 cases)
     els.stockFilterBtn.addEventListener("click", () => {
       state.onlyInStock = !state.onlyInStock;
-      renderOilsScreen();
+      renderActiveCategory();
     });
 
     // Stepper Kilométrage
@@ -1232,8 +1640,13 @@
     });
 
     els.viscAllBtn.addEventListener("click", () => {
-      state.selectedViscosity = "ALL";
-      renderOilsScreen();
+      if (state.activeCategory === "oils") {
+        state.selectedViscosity = "ALL";
+        renderOilsScreen();
+      } else {
+        state.activeSubcat = "ALL";
+        renderPartsCategory(state.activeCategory);
+      }
       els.oilCardsTrack.scrollLeft = 0;
     });
 
