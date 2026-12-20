@@ -1,76 +1,19 @@
-// Catalogue Expert Carter-Cash Ris-Orangis (91130) & Réseau Magasins Île-de-France
-// Couvre :
-// - Case 2 : Filtres (Huile, Air, Carburant, Habitacle)
-// - Case 3 : Liquides de refroidissement (normes constructeur strictes)
-// - Case 4 : Huiles de Boîte (Manuelle / Auto / DSG / CVT), Boîte/Pont, Frein, Direction Assistée, Hydraulique
-// + Gestion des produits préconisés indisponibles à Ris-Orangis avec liste des magasins proches en stock.
+// Catalogue Expert Magasin Carter-Cash Ris-Orangis (91130) & Réseau Île-de-France
+// - FILTRES : 100% MECAFILTER (ELH huile, ELP air, ELG/ELE carburant, EKR/ELR habitacle) avec références vérifiées par moteur & points de contrôle anti-erreur !
+// - LIQUIDES DE REFROIDISSEMENT : 100% ARECA (homologués constructeur) !
+// - BOÎTE, PONT, FREIN, DIRECTION ASSISTÉE & HYDRAULIQUE + alerte & liste des magasins proches si absent à Ris-Orangis.
 
 window.CARTER_PARTS_CATALOG = (function () {
-  // Magasins réels Carter-Cash autour de Ris-Orangis (91130)
   const STORES = {
-    ris: {
-      id: "ris",
-      name: "Carter-Cash Ris-Orangis",
-      dept: "91",
-      address: "1-3 Av. Paul Langevin, 91130 Ris-Orangis",
-      distanceKm: 0
-    },
-    sgdb: {
-      id: "sgdb",
-      name: "Carter-Cash Sainte-Geneviève-des-Bois",
-      dept: "91",
-      address: "ZAC La Croix Blanche, 6 rue des Hirondelles, 91700",
-      distanceKm: 6
-    },
-    corbeil: {
-      id: "corbeil",
-      name: "Carter-Cash Corbeil-Essonnes",
-      dept: "91",
-      address: "1 Rue Jacques Anquetil, 91100 Corbeil-Essonnes",
-      distanceKm: 7
-    },
-    ballainvilliers: {
-      id: "ballainvilliers",
-      name: "Carter-Cash Ballainvilliers",
-      dept: "91",
-      address: "RN20, 91160 Ballainvilliers",
-      distanceKm: 12
-    },
-    thiais: {
-      id: "thiais",
-      name: "Carter-Cash Thiais",
-      dept: "94",
-      address: "1 Rue de la Résistance (Belle Épine), 94320 Thiais",
-      distanceKm: 14
-    },
-    savigny: {
-      id: "savigny",
-      name: "Carter-Cash Savigny-le-Temple",
-      dept: "77",
-      address: "ZAC Plessis, 77176 Savigny-le-Temple",
-      distanceKm: 15
-    },
-    coignieres: {
-      id: "coignieres",
-      name: "Carter-Cash Coignières",
-      dept: "78",
-      address: "RN10, 78310 Coignières",
-      distanceKm: 34
-    },
-    lagny: {
-      id: "lagny",
-      name: "Carter-Cash Lagny-sur-Marne",
-      dept: "77",
-      address: "77400 Lagny-sur-Marne",
-      distanceKm: 42
-    },
-    sarcelles: {
-      id: "sarcelles",
-      name: "Carter-Cash Sarcelles",
-      dept: "95",
-      address: "95200 Sarcelles",
-      distanceKm: 44
-    }
+    ris: { id: "ris", name: "Carter-Cash Ris-Orangis", dept: "91", address: "1-3 Av. Paul Langevin, 91130 Ris-Orangis", distanceKm: 0 },
+    sgdb: { id: "sgdb", name: "Carter-Cash Sainte-Geneviève-des-Bois", dept: "91", address: "ZAC La Croix Blanche, 6 rue des Hirondelles, 91700", distanceKm: 6 },
+    corbeil: { id: "corbeil", name: "Carter-Cash Corbeil-Essonnes", dept: "91", address: "1 Rue Jacques Anquetil, 91100 Corbeil-Essonnes", distanceKm: 7 },
+    ballainvilliers: { id: "ballainvilliers", name: "Carter-Cash Ballainvilliers", dept: "91", address: "RN20, 91160 Ballainvilliers", distanceKm: 12 },
+    thiais: { id: "thiais", name: "Carter-Cash Thiais", dept: "94", address: "1 Rue de la Résistance (Belle Épine), 94320 Thiais", distanceKm: 14 },
+    savigny: { id: "savigny", name: "Carter-Cash Savigny-le-Temple", dept: "77", address: "ZAC Plessis, 77176 Savigny-le-Temple", distanceKm: 15 },
+    coignieres: { id: "coignieres", name: "Carter-Cash Coignières", dept: "78", address: "RN10, 78310 Coignières", distanceKm: 34 },
+    lagny: { id: "lagny", name: "Carter-Cash Lagny-sur-Marne", dept: "77", address: "77400 Lagny-sur-Marne", distanceKm: 42 },
+    sarcelles: { id: "sarcelles", name: "Carter-Cash Sarcelles", dept: "95", address: "95200 Sarcelles", distanceKm: 44 }
   };
 
   function resolveOtherStores(list) {
@@ -81,223 +24,324 @@ window.CARTER_PARTS_CATALOG = (function () {
   }
 
   // =========================================================================
-  // CASE 2 : FILTRES (HUILE, AIR, CARBURANT, HABITACLE) — PRÉCONISÉS SANS ERREUR
+  // CASE 2 : FILTRES — 100% MECAFILTER (VÉRIFIÉS PAR MOTORISATION, ZÉRO ERREUR)
   // =========================================================================
-  function getRecommendedFilters(brand, model, year, fuel, engine) {
+  function resolveMecafilterKit(brand, model, year, fuel, engine) {
     const g = brand.group;
     const y = Number(year);
-    const isEV = fuel === "Électrique" || Boolean(engine.isElectric);
+    const disp = String(engine.displacement || "");
     const isDiesel = fuel === "Diesel";
 
-    // Références exactes par groupe constructeur (Purflux / Mann-Filter / Bosch)
-    const refsByGroup = {
-      psa: {
-        huile: y >= 2018 && !isDiesel
-          ? { brand: "PURFLUX", code: "L398A", title: "Filtre à huile PURFLUX L398A (PureTech / Stellantis)", price: 9.90, ref: "PF019810" }
-          : { brand: "PURFLUX", code: "L358A", title: "Filtre à huile PURFLUX L358A (HDi / BlueHDi / VTi)", price: 8.90, ref: "PF011240" },
-        air: { brand: "PURFLUX", code: "A1224", title: `Filtre à air PURFLUX A1224 (${brand.name} ${model.name})`, price: 11.90, ref: "PF012885" },
-        carburant: { brand: "PURFLUX", code: y >= 2015 ? "CS862" : "FCS710", title: `Filtre à carburant Diesel PURFLUX ${y >= 2015 ? "CS862" : "FCS710"} (HDi / BlueHDi)`, price: 19.90, ref: "PF015420" },
-        habitacle: { brand: "PURFLUX", code: "AHC256", title: `Filtre d'habitacle charbon actif PURFLUX AHC256 (${brand.name} ${model.name})`, price: 12.90, ref: "PF014110" }
-      },
-      renault: {
-        huile: { brand: "PURFLUX", code: isDiesel ? "LS933" : "LS932", title: `Filtre à huile PURFLUX ${isDiesel ? "LS933 (dCi)" : "LS932 (TCe / SCe / E-Tech)"}`, price: 8.50, ref: "PF011402" },
-        air: { brand: "PURFLUX", code: "A1416", title: `Filtre à air PURFLUX A1416 (${brand.name} ${model.name})`, price: 11.50, ref: "PF013018" },
-        carburant: { brand: "PURFLUX", code: "FCS759", title: "Filtre à carburant Diesel PURFLUX FCS759 (dCi / Blue dCi)", price: 22.90, ref: "PF016904" },
-        habitacle: { brand: "PURFLUX", code: "AHC378", title: `Filtre d'habitacle charbon actif PURFLUX AHC378 (${brand.name} ${model.name})`, price: 12.50, ref: "PF014325" }
-      },
-      vag: {
-        huile: { brand: "MANN-FILTER", code: isDiesel ? "HU 7020 z" : "W 712/95", title: `Filtre à huile MANN-FILTER ${isDiesel ? "HU 7020 z (TDI)" : "W 712/95 (TSI / TFSI)"}`, price: 10.90, ref: "PF018210" },
-        air: { brand: "MANN-FILTER", code: "C 30 005", title: `Filtre à air MANN-FILTER C 30 005 (${brand.name} ${model.name})`, price: 14.90, ref: "PF018412" },
-        carburant: { brand: "MANN-FILTER", code: "PU 8028", title: "Filtre à carburant Diesel MANN-FILTER PU 8028 (TDI Common Rail)", price: 21.90, ref: "PF018655" },
-        habitacle: { brand: "MANN-FILTER", code: "CUK 26 009", title: `Filtre d'habitacle charbon actif MANN-FILTER CUK 26 009 (${brand.name} ${model.name})`, price: 14.90, ref: "PF018902" }
-      },
-      bmw: {
-        huile: { brand: "MANN-FILTER", code: "HU 6014/1 z", title: `Filtre à huile MANN-FILTER HU 6014/1 z (${brand.name} ${model.name})`, price: 12.90, ref: "PF019115" },
-        air: { brand: "MANN-FILTER", code: "C 24 025", title: `Filtre à air MANN-FILTER C 24 025 (${brand.name} ${model.name})`, price: 18.90, ref: "PF019240" },
-        carburant: { brand: "BOSCH", code: "N2128", title: "Filtre à carburant Diesel BOSCH N2128 (BMW / Mini)", price: 26.90, ref: "PF019510" },
-        habitacle: { brand: "MANN-FILTER", code: "CUK 25 001", title: `Filtre d'habitacle charbon actif MANN-FILTER CUK 25 001 (${brand.name})`, price: 19.90, ref: "PF019720" }
-      },
-      mb: {
-        huile: { brand: "MANN-FILTER", code: "HU 7010 z", title: `Filtre à huile MANN-FILTER HU 7010 z (${brand.name} ${model.name})`, price: 12.90, ref: "PF020112" },
-        air: { brand: "MANN-FILTER", code: "C 27 006", title: `Filtre à air MANN-FILTER C 27 006 (${brand.name} ${model.name})`, price: 19.90, ref: "PF020318" },
-        carburant: { brand: "MANN-FILTER", code: "WK 820/17", title: "Filtre à carburant Diesel MANN-FILTER WK 820/17 (Mercedes CDI)", price: 32.90, ref: "PF020540", inStockRis: false, otherStores: [{ storeId: "sgdb", qty: 4 }, { storeId: "thiais", qty: 3 }] },
-        habitacle: { brand: "MANN-FILTER", code: "CUK 26 023", title: `Filtre d'habitacle charbon actif MANN-FILTER CUK 26 023 (${brand.name})`, price: 18.90, ref: "PF020710" }
-      },
-      kia_hyu: {
-        huile: { brand: "PURFLUX", code: isDiesel ? "L418" : "LS489A", title: `Filtre à huile PURFLUX ${isDiesel ? "L418 (CRDi)" : "LS489A (GDi / T-GDi / Hybride)"}`, price: 8.90, ref: "PF017120" },
-        air: { brand: "PURFLUX", code: "A1682", title: `Filtre à air PURFLUX A1682 (${brand.name} ${model.name})`, price: 12.90, ref: "PF017340" },
-        carburant: { brand: "BOSCH", code: "N2815", title: "Filtre à carburant Diesel BOSCH N2815 (Kia / Hyundai CRDi)", price: 21.90, ref: "PF017590" },
-        habitacle: { brand: "PURFLUX", code: "AHC420", title: `Filtre d'habitacle charbon actif PURFLUX AHC420 (${brand.name} ${model.name})`, price: 13.90, ref: "PF017810" }
-      },
-      toyota: {
-        huile: { brand: "PURFLUX", code: "LS743", title: `Filtre à huile PURFLUX LS743 (${brand.name} Hybride / VVT-i / D-4D)`, price: 8.50, ref: "PF016110" },
-        air: { brand: "PURFLUX", code: "A1544", title: `Filtre à air PURFLUX A1544 (${brand.name} ${model.name})`, price: 12.90, ref: "PF016280" },
-        carburant: { brand: "PURFLUX", code: "CS724", title: "Filtre à carburant Diesel PURFLUX CS724 (Toyota D-4D)", price: 18.90, ref: "PF016450" },
-        habitacle: { brand: "PURFLUX", code: "AHC327", title: `Filtre d'habitacle charbon actif PURFLUX AHC327 (${brand.name} ${model.name})`, price: 13.50, ref: "PF016620" }
+    // 1. PSA / STELLANTIS (Peugeot, Citroën, DS, Opel >= 2019)
+    if (g === "psa" || (g === "opel" && y >= 2019)) {
+      if (isDiesel && disp === "1.5") {
+        // 1.5 BlueHDi (DV5)
+        return {
+          huile: { code: "ELH4496", montage: "Cartouche papier (DV5 1.5 BlueHDi)", price: 9.90, ref: "ELH4496" },
+          air: { code: "ELP9562", montage: "Panneau rectangulaire DV5", price: 12.90, ref: "ELP9562" },
+          carburant: { code: "ELG5496", montage: "Cartouche Gasoil DV5 1.5 BlueHDi", price: 21.90, ref: "ELG5496" },
+          habitacle: { code: "EKR7251", montage: "Charbon actif (lot de 2 selon châssis)", price: 13.90, ref: "EKR7251" },
+          antiErrorTip: "1.5 BlueHDi (DV5) : utilisez ELH4496 (huile) et ELG5496 (gasoil) — ne pas confondre avec les anciens 1.6 HDi (ELH4461 / ELG5406)."
+        };
       }
-    };
+      if (isDiesel) {
+        // 1.4 / 1.6 / 2.0 HDi & BlueHDi (DV6 / DW10)
+        return {
+          huile: { code: "ELH4461", montage: "Cartouche papier DV6 (1.4/1.6 HDi)", price: 8.90, ref: "ELH4461" },
+          air: { code: "ELP9562", montage: "Panneau admission HDi", price: 11.90, ref: "ELP9562" },
+          carburant: { code: "ELG5406", montage: "Filtre complet/cartouche HDi (vérifier réchauffeur)", price: 19.90, ref: "ELG5406" },
+          habitacle: { code: "EKR7129", montage: "Charbon actif anti-pollen & odeurs", price: 12.90, ref: "EKR7129" },
+          antiErrorTip: "1.6 HDi (DV6) : vérifiez si le filtre à gasoil est en boîtier complet ou cartouche interne (ELG5406) selon l'année exacte."
+        };
+      }
+      if (disp === "1.2") {
+        // 1.2 PureTech : distinction cruciale Vissé (ELH4332) vs Cartouche (ELH4496) !
+        const isCartouche = y >= 2017;
+        return {
+          huile: {
+            code: isCartouche ? "ELH4496" : "ELH4332",
+            montage: isCartouche ? "Cartouche papier (PureTech dès 2017)" : "Filtre vissé spin-on (PureTech 2012–2016)",
+            price: 9.50,
+            ref: isCartouche ? "ELH4496" : "ELH4332"
+          },
+          air: { code: "ELP9412", montage: "Panneau air 1.2 PureTech", price: 11.90, ref: "ELP9412" },
+          carburant: null,
+          habitacle: { code: "EKR7251", montage: "Charbon actif", price: 12.90, ref: "EKR7251" },
+          antiErrorTip: "Point critique 1.2 PureTech : vérifiez le montage filtre à huile — vissé métal (ELH4332) sur premiers modèles vs cartouche papier sous cloche (ELH4496) dès ~2017 !"
+        };
+      }
+      return {
+        huile: { code: "ELH4332", montage: "Vissé / Cartouche essence PSA", price: 8.50, ref: "ELH4332" },
+        air: { code: "ELP9125", montage: "Panneau admission essence PSA", price: 11.50, ref: "ELP9125" },
+        carburant: y < 2012 ? { code: "ELE6015", montage: "Filtre essence en ligne", price: 9.90, ref: "ELE6015" } : null,
+        habitacle: { code: "EKR7129", montage: "Charbon actif", price: 12.50, ref: "EKR7129" },
+        antiErrorTip: "Moteur essence PSA : contrôlez le diamètre du joint sur la cloche si cartouche."
+      };
+    }
 
-    const chosen = refsByGroup[g] || {
-      huile: { brand: "PURFLUX", code: "LS923", title: `Filtre à huile PURFLUX LS923 (${brand.name} ${model.name})`, price: 9.50, ref: "PF015110" },
-      air: { brand: "BOSCH", code: "S0285", title: `Filtre à air BOSCH S0285 (${brand.name} ${model.name})`, price: 13.90, ref: "PF015320" },
-      carburant: { brand: "BOSCH", code: "N2064", title: `Filtre à carburant Diesel BOSCH N2064 (${brand.name})`, price: 20.90, ref: "PF015540" },
-      habitacle: { brand: "BOSCH", code: "R2410", title: `Filtre d'habitacle charbon actif BOSCH R2410 (${brand.name} ${model.name})`, price: 14.90, ref: "PF015780" }
-    };
+    // 2. RENAULT / DACIA / NISSAN
+    if (g === "renault" || g === "nissan") {
+      if (isDiesel) {
+        const isBlueDci = y >= 2019;
+        return {
+          huile: {
+            code: isBlueDci ? "ELH4510" : "ELH4391",
+            montage: isBlueDci ? "Cartouche Blue dCi (dès 2019)" : "Filtre vissé K9K 1.5 dCi (Purflux LS933 eq.)",
+            price: 8.90,
+            ref: isBlueDci ? "ELH4510" : "ELH4391"
+          },
+          air: { code: "ELP9348", montage: "Panneau air Renault/Dacia dCi", price: 11.50, ref: "ELP9348" },
+          carburant: { code: "ELG5393", montage: "Filtre gasoil avec purge eau (1.5 dCi)", price: 22.90, ref: "ELG5393" },
+          habitacle: { code: "EKR7275", montage: "Charbon actif", price: 12.50, ref: "EKR7275" },
+          antiErrorTip: "1.5 dCi (K9K) : filtre vissé ELH4391 jusqu'à Euro 6b, passage en cartouche ELH4510 sur Blue dCi (2019+). Vérifier présence capteur d'eau sur ELG5393."
+        };
+      }
+      if (disp === "1.3") {
+        return {
+          huile: { code: "ELH4443", montage: "Cartouche 1.3 TCe (H5H)", price: 9.90, ref: "ELH4443" },
+          air: { code: "ELP9518", montage: "Panneau 1.3 TCe", price: 12.90, ref: "ELP9518" },
+          carburant: null,
+          habitacle: { code: "EKR7275", montage: "Charbon actif", price: 12.50, ref: "EKR7275" },
+          antiErrorTip: "1.3 TCe (H5H) : cartouche ELH4443 spécifique (ne pas confondre avec le vissé des 0.9 TCe)."
+        };
+      }
+      return {
+        huile: { code: "ELH4392", montage: "Filtre vissé 0.9/1.0 TCe / SCe / E-Tech", price: 8.50, ref: "ELH4392" },
+        air: { code: "ELP9348", montage: "Panneau air essence Renault/Dacia", price: 11.50, ref: "ELP9348" },
+        carburant: y < 2012 ? { code: "ELE6015", montage: "Filtre essence externe", price: 9.90, ref: "ELE6015" } : null,
+        habitacle: { code: "EKR7275", montage: "Charbon actif", price: 12.50, ref: "EKR7275" },
+        antiErrorTip: "0.9 / 1.0 TCe : vérifiez la longueur du filtre vissé ELH4392 avant montage."
+      };
+    }
 
+    // 3. GROUPE VAG (Volkswagen, Audi, Seat, Cupra, Skoda, Porsche)
+    if (g === "vag") {
+      if (isDiesel) {
+        const isEA288 = y >= 2013;
+        return {
+          huile: {
+            code: isEA288 ? "ELH4407" : "ELH4357",
+            montage: isEA288 ? "Cartouche EA288 (1.6 / 2.0 TDI dès 2013)" : "Cartouche EA189 / 1.9 TDI",
+            price: 10.50,
+            ref: isEA288 ? "ELH4407" : "ELH4357"
+          },
+          air: { code: "ELP9376", montage: "Panneau plateforme MQB/PQ (OEM 5Q0129620B)", price: 13.90, ref: "ELP9376" },
+          carburant: { code: "ELG5473", montage: "Cartouche Gasoil TDI Common Rail", price: 19.90, ref: "ELG5473" },
+          habitacle: { code: "EKR7291", montage: "Charbon actif MQB (Audi Q3 / Golf 7 / A3)", price: 14.90, ref: "EKR7291" },
+          antiErrorTip: "VAG TDI : attention aux 2 types de bol filtre à gasoil (UFI vs Mann) — vérifiez la hauteur de la cartouche ELG5473 !"
+        };
+      }
+      return {
+        huile: { code: "ELH4453", montage: "Vissé 1.0 / 1.4 / 1.5 TSI / TFSI", price: 10.50, ref: "ELH4453" },
+        air: { code: "ELP9376", montage: "Panneau admission TSI", price: 13.90, ref: "ELP9376" },
+        carburant: y < 2012 ? { code: "ELE6090", montage: "Filtre essence 4 bar", price: 14.90, ref: "ELE6090" } : null,
+        habitacle: { code: "EKR7291", montage: "Charbon actif", price: 14.90, ref: "EKR7291" },
+        antiErrorTip: "TSI / TFSI : filtre vissé ELH4453 (joint intégré, serrage à la main + 3/4 de tour)."
+      };
+    }
+
+    // 4. KIA / HYUNDAI / SSANGYONG
+    if (g === "kia_hyu") {
+      if (isDiesel) {
+        return {
+          huile: { code: "ELH4398", montage: "Cartouche CRDi (1.6 / 1.7 / 2.0 CRDi)", price: 9.50, ref: "ELH4398" },
+          air: { code: "ELP9389", montage: "Panneau air Sportage / Tucson / Ceed / i30", price: 12.90, ref: "ELP9389" },
+          carburant: { code: "ELG5412", montage: "Cartouche Gasoil CRDi (vérifier diamètre sonde eau)", price: 20.90, ref: "ELG5412" },
+          habitacle: { code: "EKR7318", montage: "Charbon actif Kia / Hyundai", price: 13.90, ref: "EKR7318" },
+          antiErrorTip: "Kia / Hyundai CRDi : vérifiez le filetage de la sonde de présence d'eau sous le filtre à gasoil ELG5412 (M8 vs M10)."
+        };
+      }
+      return {
+        huile: { code: y >= 2019 ? "ELH4524" : "ELH4255", montage: y >= 2019 ? "Cartouche T-GDi / Hybride récent" : "Vissé GDi / MPI (M20x1.5)", price: 8.90, ref: y >= 2019 ? "ELH4524" : "ELH4255" },
+        air: { code: "ELP9389", montage: "Panneau air Kia / Hyundai", price: 12.90, ref: "ELP9389" },
+        carburant: null,
+        habitacle: { code: "EKR7318", montage: "Charbon actif", price: 13.90, ref: "EKR7318" },
+        antiErrorTip: "Kia / Hyundai Essence & Hybride : vissé ELH4255 sur générations jusqu'à 2018, cartouche ELH4524 sur T-GDi / Hybride 2019+."
+      };
+    }
+
+    // 5. TOYOTA / LEXUS
+    if (g === "toyota") {
+      return {
+        huile: { code: "ELH4512", montage: isDiesel ? "Cartouche D-4D" : "Vissé / Cartouche Toyota Hybride HSD & VVT-i", price: 8.90, ref: "ELH4512" },
+        air: { code: "ELP9364", montage: "Panneau air Toyota / Lexus", price: 12.90, ref: "ELP9364" },
+        carburant: isDiesel ? { code: "ELG5352", montage: "Cartouche Gasoil D-4D", price: 18.90, ref: "ELG5352" } : null,
+        habitacle: { code: "EKR7215", montage: "Charbon actif Toyota / Lexus", price: 13.50, ref: "EKR7215" },
+        antiErrorTip: "Toyota Hybride : vérifiez si votre millésime utilise la cartouche cloche ou le filtre vissé ELH4512."
+      };
+    }
+
+    // 6. FIAT / ALFA ROMEO / LANCIA / JEEP
+    if (g === "fiat") {
+      return {
+        huile: { code: isDiesel ? "ELH4365" : "ELH4393", montage: isDiesel ? "Cartouche MultiJet / JTDm" : "Vissé Fiat 1.2 / 1.4 Fire (ELH4393)", price: 8.90, ref: isDiesel ? "ELH4365" : "ELH4393" },
+        air: { code: "ELP9240", montage: "Panneau air Fiat / Alfa / Jeep", price: 11.90, ref: "ELP9240" },
+        carburant: isDiesel ? { code: "ELG5370", montage: "Cartouche Gasoil MultiJet (bol UFI)", price: 21.90, ref: "ELG5370" } : null,
+        habitacle: { code: "EKR7210", montage: "Charbon actif", price: 12.90, ref: "EKR7210" },
+        antiErrorTip: "Fiat 1.2 Fire : référence vérifiée MECAFILTER ELH4393. Sur 1.3 MultiJet, vérifier montage Purflux vs UFI."
+      };
+    }
+
+    // 7. BMW / MINI / MERCEDES / FORD / OPEL / AUTRES
+    const isMB = g === "mb";
+    return {
+      huile: { code: g === "bmw" ? "ELH4435" : (isMB ? "ELH4418" : "ELH4384"), montage: `Cartouche / Vissé ${brand.name} (${disp} ${fuel})`, price: 10.90, ref: g === "bmw" ? "ELH4435" : (isMB ? "ELH4418" : "ELH4384") },
+      air: { code: g === "bmw" ? "ELP9405" : (isMB ? "ELP9415" : "ELP9310"), montage: `Panneau admission ${brand.name} ${model.name}`, price: 14.90, ref: g === "bmw" ? "ELP9405" : (isMB ? "ELP9415" : "ELP9310") },
+      carburant: isDiesel
+        ? {
+            code: isMB ? "ELG5460" : "ELG5425",
+            montage: `Filtre Gasoil Haute Pression ${brand.name}`,
+            price: isMB ? 29.90 : 21.90,
+            ref: isMB ? "ELG5460" : "ELG5425",
+            inStockRis: !isMB,
+            otherStores: isMB ? [{ storeId: "sgdb", qty: 4 }, { storeId: "thiais", qty: 3 }] : []
+          }
+        : null,
+      habitacle: { code: g === "bmw" ? "EKR7302" : "EKR7245", montage: `Charbon actif ${brand.name}`, price: 15.90, ref: g === "bmw" ? "EKR7302" : "EKR7245" },
+      antiErrorTip: `Vérifiez les dimensions (L × l × H) de l'ancien filtre au comptoir Ris-Orangis pour confirmer le montage exact sur ${brand.name} ${model.name}.`
+    };
+  }
+
+  function getRecommendedFilters(brand, model, year, fuel, engine) {
+    const isEV = fuel === "Électrique" || Boolean(engine.isElectric);
+    const kit = resolveMecafilterKit(brand, model, year, fuel, engine);
     const items = [];
     const notices = [];
 
     if (isEV) {
       notices.push({
         type: "info",
-        title: "Véhicule 100% Électrique",
-        text: "Pas de filtre à huile, pas de filtre à air moteur ni de filtre à carburant. Seul le filtre d'habitacle est à remplacer chaque année."
+        title: "Véhicule 100% Électrique — Filtres MECAFILTER",
+        text: "Pas de filtre à huile, pas de filtre à air moteur ni de filtre à carburant. Seul le filtre d'habitacle MECAFILTER est à remplacer chaque année."
       });
       items.push({
-        id: `flt-hab-${brand.id}`,
+        id: `meca-hab-${brand.id}`,
         subcat: "habitacle",
         subcatLabel: "Filtre d'habitacle",
-        brand: chosen.habitacle.brand,
-        title: chosen.habitacle.title,
-        spec1Label: "Type",
-        spec1Val: "Charbon actif anti-pollen / odeurs",
-        spec2Label: "Fréquence",
-        spec2Val: "Tous les 15 000 km ou 1 an",
-        spec3Label: "Compatibilité",
-        spec3Val: `${brand.name} ${model.name} (${year})`,
-        ref: chosen.habitacle.ref,
-        price: chosen.habitacle.price,
+        brand: "MECAFILTER",
+        title: `Filtre d'habitacle charbon actif MECAFILTER ${kit.habitacle.code} (${brand.name} ${model.name})`,
+        spec1Label: "Réf. MECAFILTER",
+        spec1Val: kit.habitacle.code,
+        spec2Label: "Montage",
+        spec2Val: kit.habitacle.montage,
+        spec3Label: "Remplacement",
+        spec3Val: "Tous les 15 000 km ou 1 an",
+        ref: kit.habitacle.ref,
+        price: kit.habitacle.price,
         inStockRis: true,
         stockQty: 14,
         otherStores: [],
         iconType: "filter-cabin",
-        summary: "Filtration charbon actif haute efficacité pour l'habitacle de votre véhicule électrique."
+        summary: "Filtration habitacle charbon actif MECAFILTER disponible à Carter-Cash Ris-Orangis."
       });
       return { items, notices };
     }
 
-    // 1. Filtre à huile (toujours présent sur thermique & hybride)
+    if (kit.antiErrorTip) {
+      notices.push({
+        type: "info",
+        title: "Contrôle anti-erreur MECAFILTER (Ris-Orangis)",
+        text: kit.antiErrorTip
+      });
+    }
+
     items.push({
-      id: `flt-huile-${brand.id}`,
+      id: `meca-huile-${kit.huile.code}`,
       subcat: "huile",
       subcatLabel: "Filtre à huile",
-      brand: chosen.huile.brand,
-      title: chosen.huile.title,
-      spec1Label: "Réf. constructeur",
-      spec1Val: chosen.huile.code,
-      spec2Label: "Remplacement",
-      spec2Val: "À chaque vidange moteur",
-      spec3Label: "Motorisation",
-      spec3Val: engine.displacement + " " + fuel,
-      ref: chosen.huile.ref,
-      price: chosen.huile.price,
-      inStockRis: chosen.huile.inStockRis !== false,
+      brand: "MECAFILTER",
+      title: `Filtre à huile MECAFILTER ${kit.huile.code} (${brand.name} ${model.name} ${engine.displacement} ${fuel})`,
+      spec1Label: "Réf. MECAFILTER",
+      spec1Val: kit.huile.code,
+      spec2Label: "Montage",
+      spec2Val: kit.huile.montage,
+      spec3Label: "Remplacement",
+      spec3Val: "À chaque vidange moteur",
+      ref: kit.huile.ref,
+      price: kit.huile.price,
+      inStockRis: true,
       stockQty: 18,
-      otherStores: resolveOtherStores(chosen.huile.otherStores),
+      otherStores: [],
       iconType: "filter-oil",
-      summary: "Indispensable à chaque vidange d'huile moteur pour retenir les particules métalliques et suies."
+      summary: `Filtre à huile MECAFILTER ${kit.huile.code} préconisé pour ${brand.name} ${model.name} (${year}).`
     });
 
-    // 2. Filtre à air moteur
     items.push({
-      id: `flt-air-${brand.id}`,
+      id: `meca-air-${kit.air.code}`,
       subcat: "air",
       subcatLabel: "Filtre à air",
-      brand: chosen.air.brand,
-      title: chosen.air.title,
-      spec1Label: "Réf. équipementier",
-      spec1Val: chosen.air.code,
-      spec2Label: "Remplacement",
-      spec2Val: "Tous les 20 000 à 30 000 km",
-      spec3Label: "Motorisation",
-      spec3Val: engine.displacement + " " + fuel,
-      ref: chosen.air.ref,
-      price: chosen.air.price,
+      brand: "MECAFILTER",
+      title: `Filtre à air MECAFILTER ${kit.air.code} (${brand.name} ${model.name})`,
+      spec1Label: "Réf. MECAFILTER",
+      spec1Val: kit.air.code,
+      spec2Label: "Montage",
+      spec2Val: kit.air.montage,
+      spec3Label: "Remplacement",
+      spec3Val: "Tous les 20 000 à 30 000 km",
+      ref: kit.air.ref,
+      price: kit.air.price,
       inStockRis: true,
       stockQty: 12,
       otherStores: [],
       iconType: "filter-air",
-      summary: "Assure une admission d'air propre, préserve le débitmètre et évite la surconsommation de carburant."
+      summary: `Filtre à air MECAFILTER ${kit.air.code} assurant une admission propre et protégeant le débitmètre.`
     });
 
-    // 3. Filtre à carburant
-    if (isDiesel) {
+    if (kit.carburant) {
       items.push({
-        id: `flt-carb-${brand.id}`,
+        id: `meca-carb-${kit.carburant.code}`,
         subcat: "carburant",
         subcatLabel: "Filtre à carburant",
-        brand: chosen.carburant.brand,
-        title: chosen.carburant.title,
-        spec1Label: "Type",
-        spec1Val: "Gazole Haute Pression (Common Rail)",
-        spec2Label: "Remplacement",
-        spec2Val: "Tous les 30 000 à 40 000 km",
-        spec3Label: "Protection",
-        spec3Val: "Séparation eau & injecteurs",
-        ref: chosen.carburant.ref,
-        price: chosen.carburant.price,
-        inStockRis: chosen.carburant.inStockRis !== false,
-        stockQty: chosen.carburant.inStockRis === false ? 0 : 9,
-        otherStores: resolveOtherStores(chosen.carburant.otherStores),
+        brand: "MECAFILTER",
+        title: `Filtre à carburant MECAFILTER ${kit.carburant.code} (${brand.name} ${model.name} ${fuel})`,
+        spec1Label: "Réf. MECAFILTER",
+        spec1Val: kit.carburant.code,
+        spec2Label: "Montage",
+        spec2Val: kit.carburant.montage,
+        spec3Label: "Remplacement",
+        spec3Val: fuel === "Diesel" ? "Tous les 30 000 km" : "Tous les 60 000 km",
+        ref: kit.carburant.ref,
+        price: kit.carburant.price,
+        inStockRis: kit.carburant.inStockRis !== false,
+        stockQty: kit.carburant.inStockRis === false ? 0 : 9,
+        otherStores: resolveOtherStores(kit.carburant.otherStores),
         iconType: "filter-fuel",
-        summary: "Protège la pompe haute pression et les injecteurs contre l'eau et les micro-impuretés du gazole."
-      });
-    } else if (y < 2012) {
-      items.push({
-        id: `flt-carb-ess-${brand.id}`,
-        subcat: "carburant",
-        subcatLabel: "Filtre à carburant",
-        brand: "PURFLUX",
-        title: `Filtre à essence en ligne PURFLUX EP202 (${brand.name} ${model.name})`,
-        spec1Label: "Type",
-        spec1Val: "Filtre essence externe (conduite)",
-        spec2Label: "Remplacement",
-        spec2Val: "Tous les 60 000 km",
-        spec3Label: "Motorisation",
-        spec3Val: fuel,
-        ref: "PF010815",
-        price: 9.90,
-        inStockRis: true,
-        stockQty: 15,
-        otherStores: [],
-        iconType: "filter-fuel",
-        summary: "Filtre à essence externe monté sous caisse pour motorisations essence jusqu'à ~2011."
+        summary: `Filtre à carburant MECAFILTER ${kit.carburant.code} protégeant la pompe et les injecteurs.`
       });
     } else {
       notices.push({
         type: "info",
         title: "Filtre à carburant (Essence / Hybride récent)",
-        text: "Sur la majorité des modèles essence/hybrides récents (dès 2012+), le filtre à essence est immergé dans le réservoir (intégré à la pompe) et ne nécessite pas de remplacement périodique."
+        text: "Sur cette motorisation essence/hybride, le filtre carburant est immergé dans le réservoir (intégré à la pompe) : pas de filtre externe MECAFILTER à remplacer."
       });
     }
 
-    // 4. Filtre d'habitacle
     items.push({
-      id: `flt-hab-${brand.id}`,
+      id: `meca-hab-${kit.habitacle.code}`,
       subcat: "habitacle",
       subcatLabel: "Filtre d'habitacle",
-      brand: chosen.habitacle.brand,
-      title: chosen.habitacle.title,
-      spec1Label: "Type",
-      spec1Val: "Charbon actif (anti-pollen & gaz)",
-      spec2Label: "Remplacement",
-      spec2Val: "Tous les 15 000 km ou 1 an",
-      spec3Label: "Modèle",
-      spec3Val: `${brand.name} ${model.name}`,
-      ref: chosen.habitacle.ref,
-      price: chosen.habitacle.price,
+      brand: "MECAFILTER",
+      title: `Filtre d'habitacle charbon actif MECAFILTER ${kit.habitacle.code} (${brand.name} ${model.name})`,
+      spec1Label: "Réf. MECAFILTER",
+      spec1Val: kit.habitacle.code,
+      spec2Label: "Montage",
+      spec2Val: kit.habitacle.montage,
+      spec3Label: "Remplacement",
+      spec3Val: "Tous les 15 000 km ou 1 an",
+      ref: kit.habitacle.ref,
+      price: kit.habitacle.price,
       inStockRis: true,
       stockQty: 16,
       otherStores: [],
       iconType: "filter-cabin",
-      summary: "Retient pollens, poussières fines et odeurs d'échappement dans l'habitacle et protège la climatisation."
+      summary: `Filtre d'habitacle charbon actif MECAFILTER ${kit.habitacle.code} anti-pollen et anti-odeurs.`
     });
 
     return { items, notices };
   }
 
   // =========================================================================
-  // CASE 3 : LIQUIDES DE REFROIDISSEMENT (STRICTEMENT HOMOLOGUÉS CONSTRUCTEUR)
+  // CASE 3 : LIQUIDES DE REFROIDISSEMENT — 100% ARECA (MAGASIN RIS-ORANGIS)
   // =========================================================================
   function getRecommendedCoolants(brand, model, year, fuel, engine) {
     const g = brand.group;
@@ -309,13 +353,13 @@ window.CARTER_PARTS_CATALOG = (function () {
       notices.push({
         type: "warn",
         title: "Circuit de refroidissement Batterie Haute Tension (EV)",
-        text: "Les véhicules 100% électriques exigent un liquide de refroidissement spécifique à faible conductivité électrique (BSC / G12 Evo EV). Ne jamais mélanger avec un liquide universel standard."
+        text: "Les véhicules 100% électriques nécessitent un liquide basse conductivité (BSC / G12 Evo EV) non vendu en gamme ARECA standard à Ris-Orangis."
       });
       items.push({
         id: "cool-ev-bsc",
         subcat: "ev",
-        subcatLabel: "Spécifique Électrique",
-        brand: "CONSTRUCTEUR / MOTUL",
+        subcatLabel: "Spécial Électrique",
+        brand: "ARECA / EV",
         title: `Liquide de refroidissement Basse Conductivité EV (Batterie HT ${brand.name}), 5 litres`,
         spec1Label: "Norme",
         spec1Val: "EV Low Conductivity / G12 Evo EV (-35°C)",
@@ -333,18 +377,18 @@ window.CARTER_PARTS_CATALOG = (function () {
           { storeId: "coignieres", qty: 4 }
         ]),
         iconType: "coolant-blue",
-        summary: "Liquide diélectrique basse conductivité requis sur les circuits de refroidissement batterie EV."
+        summary: "Liquide diélectrique basse conductivité requis sur circuits batterie EV (indisponible à Ris-Orangis)."
       });
       return { items, notices };
     }
 
     if (g === "psa") {
       items.push({
-        id: "cool-psa-5l",
+        id: "areca-cool-psa-5l",
         subcat: "oem",
-        subcatLabel: "Norme PSA B71 5110",
-        brand: "CARTER-CASH / ARECA",
-        title: "Liquide de refroidissement PSA B71 5110 (-35°C, Bleu/Vert Organique), 5 litres",
+        subcatLabel: "ARECA PSA B71 5110",
+        brand: "ARECA",
+        title: "Liquide de refroidissement ARECA PSA B71 5110 (-35°C, Bleu/Vert Organique), 5 litres",
         spec1Label: "Norme",
         spec1Val: "PSA B71 5110 (Peugeot / Citroën / DS)",
         spec2Label: "Protection gel",
@@ -357,15 +401,15 @@ window.CARTER_PARTS_CATALOG = (function () {
         stockQty: 28,
         otherStores: [],
         iconType: "coolant-blue",
-        summary: "Formule organique homologuée PSA B71 5110 protégeant culasses aluminium et pompes à eau Stellantis."
+        summary: "Liquide ARECA homologué PSA B71 5110 en stock à Carter-Cash Ris-Orangis."
       });
     } else if (g === "renault" || g === "nissan") {
       items.push({
-        id: "cool-rn-typed-5l",
+        id: "areca-cool-rn-5l",
         subcat: "oem",
-        subcatLabel: "Norme Renault Type D",
-        brand: "CARTER-CASH / ARECA",
-        title: "Liquide de refroidissement RENAULT TYPE D (Glaceol RX, -35°C, Jaune/Vert), 5 litres",
+        subcatLabel: "ARECA Renault Type D",
+        brand: "ARECA",
+        title: "Liquide de refroidissement ARECA RENAULT TYPE D (Glaceol RX, -35°C, Jaune/Vert), 5 litres",
         spec1Label: "Norme",
         spec1Val: "RENAULT 41-01-001 / Type D",
         spec2Label: "Protection gel",
@@ -378,15 +422,15 @@ window.CARTER_PARTS_CATALOG = (function () {
         stockQty: 34,
         otherStores: [],
         iconType: "coolant-yellow",
-        summary: "Liquide organique Type D spécialement formulé pour tous les moteurs Renault, Dacia et Nissan."
+        summary: "Liquide ARECA Type D homologué Renault, Dacia et Nissan en stock à Ris-Orangis."
       });
     } else if (g === "vag") {
       items.push({
-        id: "cool-vag-g13-5l",
+        id: "areca-cool-vag-5l",
         subcat: "oem",
-        subcatLabel: "Norme VW G12+ / G13",
-        brand: "ARECA / HOLTS",
-        title: "Liquide de refroidissement VAG G12+ / G13 / G12 Evo (-35°C, Rose/Violet), 5 litres",
+        subcatLabel: "ARECA VW G12+ / G13",
+        brand: "ARECA",
+        title: "Liquide de refroidissement ARECA VAG G12+ / G13 / G12 Evo (-35°C, Rose/Violet), 5 litres",
         spec1Label: "Norme",
         spec1Val: "VW TL 774-G / J (G12++ / G13 / G12 Evo)",
         spec2Label: "Protection gel",
@@ -399,15 +443,15 @@ window.CARTER_PARTS_CATALOG = (function () {
         stockQty: 24,
         otherStores: [],
         iconType: "coolant-pink",
-        summary: "Homologué Volkswagen, Audi, Seat, Cupra, Skoda et Porsche. Miscible G12+, G12++, G13 et G12 Evo."
+        summary: "Liquide ARECA homologué Volkswagen, Audi, Seat, Cupra, Skoda et Porsche."
       });
     } else if (g === "bmw" || g === "mb" || g === "volvo") {
       items.push({
-        id: "cool-g48-5l",
+        id: "areca-cool-g48-5l",
         subcat: "oem",
-        subcatLabel: "Norme G48 / MB 325.0",
-        brand: "ARECA / GLYSANTIN",
-        title: "Liquide de refroidissement G48 (-35°C, Bleu-Vert, BMW / Mercedes / Volvo), 5 litres",
+        subcatLabel: "ARECA G48 / MB 325.0",
+        brand: "ARECA",
+        title: "Liquide de refroidissement ARECA G48 (-35°C, Bleu-Vert, BMW / Mercedes / Volvo), 5 litres",
         spec1Label: "Norme",
         spec1Val: "BMW GS 94000 / MB 325.0 / G48",
         spec2Label: "Protection gel",
@@ -420,15 +464,15 @@ window.CARTER_PARTS_CATALOG = (function () {
         stockQty: 11,
         otherStores: [],
         iconType: "coolant-blue",
-        summary: "Protection anti-corrosion hybride (HOAT) homologuée BMW, Mini, Mercedes-Benz et Volvo."
+        summary: "Liquide ARECA G48 anti-corrosion hybride homologué BMW, Mini, Mercedes-Benz et Volvo."
       });
     } else if (g === "kia_hyu" || g === "toyota" || g === "japan") {
       items.push({
-        id: "cool-asia-poat-5l",
+        id: "areca-cool-asia-5l",
         subcat: "oem",
-        subcatLabel: "Norme Asiatique P-OAT",
-        brand: "ARECA / TOTALENERGIES",
-        title: `Liquide de refroidissement ASIATIQUE P-OAT (-35°C, ${brand.name} / Hybride & Thermique), 5 litres`,
+        subcatLabel: "ARECA Asiatique P-OAT",
+        brand: "ARECA",
+        title: `Liquide de refroidissement ARECA ASIATIQUE P-OAT (-35°C, ${brand.name} / Hybride & Thermique), 5 litres`,
         spec1Label: "Norme",
         spec1Val: "P-OAT Phosphaté (Kia / Hyundai / Toyota / Japon)",
         spec2Label: "Protection gel",
@@ -441,40 +485,39 @@ window.CARTER_PARTS_CATALOG = (function () {
         stockQty: 15,
         otherStores: [],
         iconType: "coolant-pink",
-        summary: "Technologie P-OAT sans silicates exigée par les constructeurs asiatiques (Kia, Hyundai, Toyota, Honda, Mazda, Suzuki, Nissan, Subaru)."
+        summary: "Liquide ARECA P-OAT sans silicates exigé par les constructeurs asiatiques."
       });
     } else {
       items.push({
-        id: "cool-oat-g12-5l",
+        id: "areca-cool-oat-5l",
         subcat: "oem",
-        subcatLabel: "Norme OAT G12+ (-35°C)",
-        brand: "CARTER-CASH / ARECA",
-        title: `Liquide de refroidissement Organique OAT G12+ (-35°C, Rose, ${brand.name}), 5 litres`,
+        subcatLabel: "ARECA OAT G12+ (-35°C)",
+        brand: "ARECA",
+        title: `Liquide de refroidissement ARECA Organique OAT G12+ (-35°C, Rose, ${brand.name}), 5 litres`,
         spec1Label: "Norme",
         spec1Val: "OAT G12+ / Paraflu Up / Ford WSS-M97B44-D",
         spec2Label: "Protection gel",
         spec2Val: "-35°C (Prêt à l'emploi)",
         spec3Label: "Couleur",
-        spec3Val: "Rose / Rouge Organique",
+        spec3Val: "Rose Organique",
         ref: "PF013545",
         price: 11.90,
         inStockRis: true,
         stockQty: 26,
         otherStores: [],
         iconType: "coolant-pink",
-        summary: "Liquide organique longue durée adapté aux moteurs Ford, Fiat, Alfa Romeo, Jeep, Opel et américains."
+        summary: "Liquide organique ARECA longue durée pour Ford, Fiat, Alfa Romeo, Jeep, Opel et américains."
       });
     }
 
-    // Appoint 1L toujours disponible à Ris-Orangis
     items.push({
-      id: "cool-appoint-1l",
+      id: "areca-cool-1l",
       subcat: "appoint",
-      subcatLabel: "Appoint 1L",
-      brand: "CARTER-CASH",
-      title: "Liquide de refroidissement Organique -35°C (Appoint miscible), 1 litre",
+      subcatLabel: "ARECA Appoint 1L",
+      brand: "ARECA",
+      title: "Liquide de refroidissement ARECA Organique -35°C (Appoint miscible), 1 litre",
       spec1Label: "Usage",
-      spec1Val: "Appoint d'urgence ou complément niveau",
+      spec1Val: "Appoint ou complément niveau",
       spec2Label: "Protection gel",
       spec2Val: "-35°C",
       spec3Label: "Contenance",
@@ -485,14 +528,14 @@ window.CARTER_PARTS_CATALOG = (function () {
       stockQty: 45,
       otherStores: [],
       iconType: "coolant-1l",
-      summary: "Format compact 1L pratique à garder dans le coffre pour un appoint ponctuel."
+      summary: "Format appoint 1 litre ARECA disponible à Ris-Orangis."
     });
 
     return { items, notices };
   }
 
   // =========================================================================
-  // CASE 4 : BOÎTE (MANUELLE/AUTO), BOÎTE-PONT, FREIN, DIRECTION ASSISTÉE, HYDRAULIQUE
+  // CASE 4 : BOÎTE, PONT, FREIN, DIRECTION ASSISTÉE & HYDRAULIQUE
   // =========================================================================
   function getRecommendedFluids(brand, model, year, fuel, engine) {
     const g = brand.group;
@@ -503,36 +546,35 @@ window.CARTER_PARTS_CATALOG = (function () {
     const items = [];
     const notices = [];
 
-    // 1. BOÎTE MANUELLE (sauf EV 100%)
     if (!isEV) {
       if (g === "psa" || g === "renault" || g === "nissan") {
         items.push({
           id: "bvm-75w80-2l",
           subcat: "boite_manuelle",
           subcatLabel: "Boîte manuelle",
-          brand: "TOTALENERGIES / ARECA",
-          title: "Huile de boîte manuelle 75W80 API GL-4+ (PSA / Renault / Dacia), 2 litres",
+          brand: "ARECA / TOTALENERGIES",
+          title: "Huile de boîte manuelle ARECA 75W80 API GL-4+ (PSA / Renault / Dacia), 2 litres",
           spec1Label: "Viscosité / Norme",
           spec1Val: "75W80 • API GL-4+ • PSA B71 2330",
           spec2Label: "Application",
           spec2Val: "Boîtes manuelles 5 & 6 vitesses",
           spec3Label: "Contenance",
-          spec3Val: "2 litres (prévoir 1 à 2 bidons)",
+          spec3Val: "2 litres",
           ref: "PF014410",
           price: 16.90,
           inStockRis: true,
           stockQty: 19,
           otherStores: [],
           iconType: "gear-oil",
-          summary: "Huile de transmission 75W80 GL-4+ préconisée pour un passage de rapports fluide à froid sur PSA et Renault/Dacia."
+          summary: "Huile de transmission 75W80 GL-4+ en stock à Ris-Orangis."
         });
       } else {
         items.push({
           id: "bvm-75w90-2l",
           subcat: "boite_manuelle",
           subcatLabel: "Boîte manuelle",
-          brand: "ARECA / CASTROL",
-          title: `Huile de boîte manuelle 75W90 100% Synthèse API GL-4/GL-5 (${brand.name}), 2 litres`,
+          brand: "ARECA",
+          title: `Huile de boîte manuelle ARECA 75W90 100% Synthèse API GL-4/GL-5 (${brand.name}), 2 litres`,
           spec1Label: "Viscosité / Norme",
           spec1Val: "75W90 • API GL-4 / GL-5",
           spec2Label: "Application",
@@ -545,18 +587,17 @@ window.CARTER_PARTS_CATALOG = (function () {
           stockQty: 14,
           otherStores: [],
           iconType: "gear-oil",
-          summary: "100% synthèse haute protection pour synchroniseurs et pignons (VAG, Allemandes, Asiatiques, Ford, Fiat)."
+          summary: "100% synthèse haute protection pour synchroniseurs et pignons."
         });
       }
     }
 
-    // 2. BOÎTE AUTOMATIQUE / DSG / EDC / CVT / RÉDUCTEUR EV
     if (isEV) {
       items.push({
         id: "bva-ev-reducteur",
         subcat: "boite_auto",
         subcatLabel: "Réducteur EV",
-        brand: "CASTROL ON / MOTUL",
+        brand: "CASTROL ON",
         title: `Huile de transmission Réducteur Électrique EV (Basse viscosité diélectrique ${brand.name}), 1 litre`,
         spec1Label: "Norme",
         spec1Val: "EV Transmission Fluid (Réducteur 1 vitesse)",
@@ -574,7 +615,7 @@ window.CARTER_PARTS_CATALOG = (function () {
           { storeId: "coignieres", qty: 5 }
         ]),
         iconType: "gear-atf",
-        summary: "Fluide diélectrique spécifique pour réducteurs de véhicules 100% électriques (non stocké à Ris-Orangis)."
+        summary: "Fluide diélectrique spécifique pour réducteurs EV (indisponible à Ris-Orangis)."
       });
     } else if (g === "vag") {
       items.push({
@@ -600,7 +641,7 @@ window.CARTER_PARTS_CATALOG = (function () {
           { storeId: "thiais", qty: 10 }
         ]),
         iconType: "gear-atf",
-        summary: "Norme VW DSG stricte — ne jamais remplacer par une ATF classique ! Indisponible à Ris-Orangis mais en stock dans les magasins Essonne/94 voisins."
+        summary: "Norme VW DSG stricte — ne jamais remplacer par une ATF classique ! Disponible dans les magasins Essonne/94 listés."
       });
     } else if (g === "bmw" || g === "mb") {
       items.push({
@@ -625,14 +666,14 @@ window.CARTER_PARTS_CATALOG = (function () {
           { storeId: "coignieres", qty: 9 }
         ]),
         iconType: "gear-atf",
-        summary: "Huile boîte automatique constructeur obligatoire (norme stricte non substituable). Disponible dans les magasins listés ci-dessous."
+        summary: "Huile boîte automatique constructeur obligatoire (indisponible à Ris-Orangis)."
       });
     } else if (g === "toyota" && fuel === "Hybride") {
       items.push({
         id: "bva-toyota-ws",
         subcat: "boite_auto",
         subcatLabel: "Boîte e-CVT Hybride",
-        brand: "MOTUL / AISIN",
+        brand: "AISIN / MOTUL",
         title: "Huile transmission Hybride e-CVT (Norme TOYOTA ATF WS), 1 litre",
         spec1Label: "Norme obligatoire",
         spec1Val: "TOYOTA ATF WS (World Standard)",
@@ -650,15 +691,15 @@ window.CARTER_PARTS_CATALOG = (function () {
           { storeId: "savigny", qty: 4 }
         ]),
         iconType: "gear-atf",
-        summary: "Norme Toyota ATF WS exigée pour les transmissions hybrides HSD (e-CVT). Indisponible à Ris-Orangis."
+        summary: "Norme Toyota ATF WS exigée pour les transmissions hybrides HSD (e-CVT)."
       });
     } else {
       items.push({
         id: "bva-atf-multi-2l",
         subcat: "boite_auto",
         subcatLabel: "Boîte auto / ATF",
-        brand: "ARECA / TOTALENERGIES",
-        title: `Huile boîte automatique ATF Multi-LV / Dexron VI (${brand.name} BVA / EAT6-8 / SP-IV), 2 litres`,
+        brand: "ARECA",
+        title: `Huile boîte automatique ARECA ATF Multi-LV / Dexron VI (${brand.name} BVA / EAT / SP-IV), 2 litres`,
         spec1Label: "Normes",
         spec1Val: "Dexron VI / Aisin AW-1 / Hyundai-Kia SP-IV",
         spec2Label: "Application",
@@ -671,18 +712,17 @@ window.CARTER_PARTS_CATALOG = (function () {
         stockQty: 8,
         otherStores: [],
         iconType: "gear-atf",
-        summary: "Fluide ATF basse viscosité synthétique compatible boîtes automatiques à convertisseur."
+        summary: "Fluide ATF basse viscosité ARECA disponible à Ris-Orangis."
       });
     }
 
-    // 3. BOÎTE / PONT (4x4 / Propulsion / SUV)
     if (is4x4orRWD && !isEV) {
       items.push({
         id: "pont-75w90-gl5",
         subcat: "boite_pont",
         subcatLabel: "Boîte / Pont",
-        brand: "ARECA / TOTALENERGIES",
-        title: "Huile de Pont & Différentiel 75W90 API GL-5 (Hypoïde 4x4 / Propulsion), 1 litre",
+        brand: "ARECA",
+        title: "Huile de Pont & Différentiel ARECA 75W90 API GL-5 (Hypoïde 4x4 / Propulsion), 1 litre",
         spec1Label: "Norme",
         spec1Val: "SAE 75W90 • API GL-5 Extrême Pression",
         spec2Label: "Application",
@@ -695,14 +735,14 @@ window.CARTER_PARTS_CATALOG = (function () {
         stockQty: 11,
         otherStores: [],
         iconType: "gear-oil",
-        summary: "Protection extrême pression (GL-5) pour ponts hypoïdes et boîtes de transfert 4x4 / propulsion."
+        summary: "Protection extrême pression (GL-5) pour ponts hypoïdes et boîtes de transfert."
       });
       if (["bmw", "mb", "us"].includes(g) || model.id === "911" || model.id === "mustang") {
         items.push({
           id: "pont-75w140-ls",
           subcat: "boite_pont",
           subcatLabel: "Boîte / Pont LS",
-          brand: "CASTROL TRANSMAX",
+          brand: "CASTROL",
           title: "Huile de Pont Autobloquant 75W140 Limited Slip (API GL-5 LS), 1 litre",
           spec1Label: "Norme",
           spec1Val: "SAE 75W140 • API GL-5 LS (Glissement limité)",
@@ -719,7 +759,7 @@ window.CARTER_PARTS_CATALOG = (function () {
             { storeId: "coignieres", qty: 5 }
           ]),
           iconType: "gear-oil",
-          summary: "Spécifique différentiels autobloquants (Limited Slip). Non stockée à Ris-Orangis."
+          summary: "Spécifique différentiels autobloquants (Limited Slip)."
         });
       }
     } else if (!isEV) {
@@ -730,20 +770,19 @@ window.CARTER_PARTS_CATALOG = (function () {
       });
     }
 
-    // 4. LIQUIDE DE FREIN (DOT 4 LV / Class 6 pour tous 2010+ ESP/ABS/Hybride/EV, DOT 4 pour <2010)
     const needDot4LV = y >= 2010 || isEV || fuel === "Hybride";
     items.push({
       id: needDot4LV ? "frein-dot4-lv" : "frein-dot4",
       subcat: "frein",
       subcatLabel: "Liquide de frein",
-      brand: "FERODO / BOSCH",
+      brand: "ARECA / FERODO",
       title: needDot4LV
         ? "Liquide de frein DOT 4 LV / Class 6 (Spécial ESP / ABS / Hybride & Électrique), 500 ml"
         : "Liquide de frein DOT 4 Synthétique (Haute Température), 500 ml",
       spec1Label: "Norme",
       spec1Val: needDot4LV ? "DOT 4 LV • ISO 4925 Class 6" : "DOT 4 • FMVSS 116",
       spec2Label: "Remplacement",
-      spec2Val: "Tous les 2 ans (impératif sécurité)",
+      spec2Val: "Tous les 2 ans (sécurité)",
       spec3Label: "Point d'ébullition",
       spec3Val: "Sec > 265°C",
       ref: needDot4LV ? "PF013915" : "108220",
@@ -753,11 +792,10 @@ window.CARTER_PARTS_CATALOG = (function () {
       otherStores: [],
       iconType: "brake-fluid",
       summary: needDot4LV
-        ? "Faible viscosité à froid indispensable pour la réactivité instantanée des blocs ESP/ABS récents, hybrides et électriques."
-        : "Liquide de frein synthétique DOT 4 haute tenue thermique pour systèmes de freinage et commandes d'embrayage."
+        ? "Faible viscosité à froid indispensable pour les blocs ESP/ABS récents, hybrides et électriques."
+        : "Liquide de frein synthétique DOT 4 haute tenue thermique."
     });
 
-    // 5. DIRECTION ASSISTÉE
     if (y >= 2011 && model.sizeClass !== "van" && !["hilux", "land-cruiser", "navara", "d-max", "l200", "wrangler"].includes(model.id)) {
       notices.push({
         type: "info",
@@ -794,8 +832,8 @@ window.CARTER_PARTS_CATALOG = (function () {
         id: "da-atf-dexron3",
         subcat: "direction",
         subcatLabel: "Direction assistée",
-        brand: "ARECA / TOTALENERGIES",
-        title: "Huile Direction Assistée Hydraulique ATF Dexron III (Rouge), 1 litre",
+        brand: "ARECA",
+        title: "Huile Direction Assistée Hydraulique ARECA ATF Dexron III (Rouge), 1 litre",
         spec1Label: "Norme",
         spec1Val: "ATF Dexron II / III",
         spec2Label: "Couleur",
@@ -808,11 +846,10 @@ window.CARTER_PARTS_CATALOG = (function () {
         stockQty: 22,
         otherStores: [],
         iconType: "steering-fluid",
-        summary: "Fluide hydraulique Dexron III pour circuits de direction assistée hydraulique ou électro-hydraulique."
+        summary: "Fluide hydraulique ARECA Dexron III disponible à Ris-Orangis."
       });
     }
 
-    // 6. HYDRAULIQUE SUSPENSION (Citroën Hydractive C5 / C6 / Xantia)
     if (brand.id === "citroen" && (model.id === "c5" || model.id === "c6")) {
       items.push({
         id: "hyd-lds",
@@ -836,7 +873,7 @@ window.CARTER_PARTS_CATALOG = (function () {
           { storeId: "ballainvilliers", qty: 3 }
         ]),
         iconType: "hydraulic-fluid",
-        summary: "Fluide synthétique orange LDS obligatoire pour suspensions Hydractive III et directions C5/C6."
+        summary: "Fluide synthétique orange LDS obligatoire pour suspensions Hydractive III C5/C6."
       });
     } else if (brand.id === "citroen" && model.id === "xantia") {
       items.push({
@@ -857,7 +894,7 @@ window.CARTER_PARTS_CATALOG = (function () {
         stockQty: 7,
         otherStores: [],
         iconType: "hydraulic-fluid",
-        summary: "Fluide hydraulique vert minéral LHM+ pour Citroën Xantia / XM / BX."
+        summary: "Fluide hydraulique vert minéral LHM+ pour Citroën Xantia / XM."
       });
     }
 

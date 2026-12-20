@@ -55,37 +55,37 @@ window.CARTER_VEHICLES_DB = (function () {
     PSA_HDI_NOFAP: {
       fap: false,
       oemNorm: "PSA B71 2296 / B71 2290",
-      allowedViscosities: ["5W30", "5W40", "10W40"],
-      recommendedByKm: { low: "5W30", mid: "5W30", high: "5W40", vhigh: "10W40" },
+      allowedViscosities: ["5W30", "5W40"],
+      recommendedByKm: { low: "5W30", mid: "5W30", high: "5W40", vhigh: "5W40" },
       adviceByKm: {
-        low: "Moteur HDi sans FAP : 5W30 pour la lubrification rapide du turbo à froid.",
-        mid: "5W30 ou 5W40 100% synthèse.",
-        high: "Au-delà de 150 000 km sans FAP : la 5W40 renforce le film d'huile à chaud et limite la consommation.",
-        vhigh: "Fort kilométrage (> 220 000 km) sans FAP : 10W40 semi-synthèse ou 5W40 pour stabiliser la pression."
+        low: "Moteur HDi sans FAP (< 100 000 km) : 5W30 pour la lubrification rapide du turbo à froid.",
+        mid: "100 000 – 150 000 km : 5W30 ou 5W40 100% synthèse selon votre usage.",
+        high: "150 000 – 200 000 km sans FAP : passez en 5W40 100% synthèse pour renforcer le film d'huile à chaud.",
+        vhigh: "Plus de 200 000 km sans FAP : 5W40 100% synthèse recommandée en atelier (protège turbo et poussoirs à froid tout en limitant la conso d'huile à chaud)."
       }
     },
     PSA_VTI_THP: {
       fap: false,
-      oemNorm: "PSA B71 2290 / B71 2312",
+      oemNorm: "PSA B71 2290 / B71 2312 / B71 2296",
       allowedViscosities: ["0W30", "5W30", "5W40"],
       recommendedByKm: { low: "0W30", mid: "5W30", high: "5W40", vhigh: "5W40" },
       adviceByKm: {
-        low: "VTi / THP : 0W30 ou 5W30 C2/C3 pour les tendeurs de chaîne.",
-        mid: "5W30 synthétique C2/C3 recommandée.",
-        high: "Les blocs VTi/THP consomment souvent de l'huile après 150 000 km : passez en 5W40.",
-        vhigh: "Fort kilométrage : 5W40 100% synthèse vivement conseillée."
+        low: "VTi / THP (< 100 000 km) : 0W30 ou 5W30 C2/C3 pour les tendeurs de chaîne.",
+        mid: "5W30 synthétique recommandée.",
+        high: "150 000 – 200 000 km : passez en 5W40 100% synthèse pour réduire la consommation d'huile.",
+        vhigh: "Plus de 200 000 km : 5W40 100% synthèse vivement conseillée."
       }
     },
     PSA_TU_ESS: {
       fap: false,
-      oemNorm: "PSA B71 2296 / B71 2300 (A3/B4)",
-      allowedViscosities: ["5W40", "10W40", "15W40"],
-      recommendedByKm: { low: "5W40", mid: "10W40", high: "10W40", vhigh: "15W40" },
+      oemNorm: "PSA B71 2296 (ACEA A3/B4)",
+      allowedViscosities: ["5W40", "10W40"],
+      recommendedByKm: { low: "5W40", mid: "5W40", high: "5W40", vhigh: "5W40" },
       adviceByKm: {
-        low: "Essence PSA sans FAP : 5W40 synthèse ou 10W40 semi-synthèse.",
-        mid: "10W40 semi-synthèse parfaitement adaptée.",
-        high: "Au-delà de 150 000 km : 10W40 idéale pour limiter les suintements.",
-        vhigh: "Très fort kilométrage (> 220 000 km) : 10W40 ou 15W40 minérale si consommation d'huile."
+        low: "Essence PSA sans FAP : 5W40 100% synthèse recommandée.",
+        mid: "5W40 100% synthèse pour une propreté moteur optimale.",
+        high: "150 000 – 200 000 km : 5W40 100% synthèse (ou 10W40 si moteur avant 2003).",
+        vhigh: "Plus de 200 000 km : 5W40 100% synthèse recommandée en atelier (meilleure protection à froid que 10W40/15W40)."
       }
     },
     RN_DCI_FAP: {
@@ -103,13 +103,13 @@ window.CARTER_VEHICLES_DB = (function () {
     RN_DCI_NOFAP: {
       fap: false,
       oemNorm: "RENAULT RN0710 (ACEA A3/B4)",
-      allowedViscosities: ["5W40", "5W30", "10W40"],
-      recommendedByKm: { low: "5W40", mid: "5W40", high: "5W40", vhigh: "10W40" },
+      allowedViscosities: ["5W40", "5W30"],
+      recommendedByKm: { low: "5W40", mid: "5W40", high: "5W40", vhigh: "5W40" },
       adviceByKm: {
         low: "dCi sans FAP : 5W40 RN0710 idéale pour les coussinets de bielles et le turbo.",
         mid: "Conservez la 5W40 100% synthèse norme RN0710.",
-        high: "Au-delà de 150 000 km : 5W40 RN0710 recommandée.",
-        vhigh: "Fort kilométrage (> 220 000 km) sans FAP : 5W40 ou 10W40 si consommation d'huile."
+        high: "150 000 – 200 000 km : 5W40 RN0710 recommandée.",
+        vhigh: "Plus de 200 000 km sans FAP : 5W40 RN0710 100% synthèse (évitez 10W40/15W40 qui lubrifient moins vite le turbo à froid)."
       }
     },
     RN_TCE_FAP: {
@@ -120,20 +120,20 @@ window.CARTER_VEHICLES_DB = (function () {
       adviceByKm: {
         low: "TCe / E-Tech récent avec FAP essence : 5W30 RN17 C3 (ou 0W20 sur hybride).",
         mid: "5W30 RN17 C3 recommandée pour la chaîne et le turbo.",
-        high: "Au-delà de 150 000 km : 5W30 C3 RN17 + vidange annuelle.",
-        vhigh: "Fort kilométrage : 5W30 C3 RN17."
+        high: "150 000 – 200 000 km : 5W30 C3 RN17 + vidange annuelle.",
+        vhigh: "Plus de 200 000 km avec FAP : conservez 5W30 C3 RN17."
       }
     },
     RN_ESS_NOFAP: {
       fap: false,
       oemNorm: "RENAULT RN0710 / RN0700 (A3/B4)",
       allowedViscosities: ["5W40", "5W30", "10W40"],
-      recommendedByKm: { low: "5W40", mid: "5W40", high: "5W40", vhigh: "10W40" },
+      recommendedByKm: { low: "5W40", mid: "5W40", high: "5W40", vhigh: "5W40" },
       adviceByKm: {
         low: "Essence Renault/Dacia sans FAP : 5W40 RN0710 100% synthèse.",
         mid: "5W40 RN0710 polyvalente ville et autoroute.",
-        high: "Après 150 000 km : 5W40 RN0710 recommandée.",
-        vhigh: "Fort kilométrage (> 220 000 km) : 10W40 semi-synthèse ou 5W40."
+        high: "150 000 – 200 000 km : 5W40 RN0710 recommandée.",
+        vhigh: "Plus de 200 000 km sans FAP : 5W40 100% synthèse recommandée en atelier."
       }
     },
     VAG_TDI_FAP: {
@@ -211,13 +211,13 @@ window.CARTER_VEHICLES_DB = (function () {
     BMW_OLD_NOFAP: {
       fap: false,
       oemNorm: "BMW Longlife-01 (ACEA A3/B4)",
-      allowedViscosities: ["5W40", "10W40"],
-      recommendedByKm: { low: "5W40", mid: "5W40", high: "5W40", vhigh: "10W40" },
+      allowedViscosities: ["5W40"],
+      recommendedByKm: { low: "5W40", mid: "5W40", high: "5W40", vhigh: "5W40" },
       adviceByKm: {
         low: "BMW essence sans FAP : 5W40 LL-01.",
         mid: "5W40 A3/B4 100% synthèse.",
-        high: "Au-delà de 150 000 km : 5W40 A3/B4.",
-        vhigh: "Fort kilométrage : 5W40 ou 10W40 si consommation d'huile."
+        high: "150 000 – 200 000 km : 5W40 A3/B4.",
+        vhigh: "Plus de 200 000 km : restez en 5W40 100% synthèse LL-01."
       }
     },
     MB_DIESEL_FAP: {
@@ -271,13 +271,13 @@ window.CARTER_VEHICLES_DB = (function () {
     KIA_HYU_ESS_OLD: {
       fap: false,
       oemNorm: "ACEA A5/B5 / A3/B4 / API SP",
-      allowedViscosities: ["5W30", "5W40", "10W40"],
-      recommendedByKm: { low: "5W30", mid: "5W30", high: "5W40", vhigh: "10W40" },
+      allowedViscosities: ["5W30", "5W40"],
+      recommendedByKm: { low: "5W30", mid: "5W30", high: "5W40", vhigh: "5W40" },
       adviceByKm: {
         low: "Kia / Hyundai essence MPI sans FAP : 5W30 A5/B5 ou C2.",
         mid: "5W30 ou 5W40 synthétique.",
-        high: "Au-delà de 150 000 km sans FAP : 5W40 100% synthèse idéale.",
-        vhigh: "Fort kilométrage (> 220 000 km) : 10W40 semi-synthèse ou 5W40."
+        high: "150 000 – 200 000 km sans FAP : 5W40 100% synthèse idéale.",
+        vhigh: "Plus de 200 000 km sans FAP : 5W40 100% synthèse recommandée en atelier."
       }
     },
     TOYOTA_HYBRID: {
@@ -367,13 +367,13 @@ window.CARTER_VEHICLES_DB = (function () {
     FIAT_ESS_NOFAP: {
       fap: false,
       oemNorm: "FIAT 9.55535-S2 (5W40 C3)",
-      allowedViscosities: ["5W40", "5W30", "10W40"],
-      recommendedByKm: { low: "5W40", mid: "5W40", high: "5W40", vhigh: "10W40" },
+      allowedViscosities: ["5W40", "5W30"],
+      recommendedByKm: { low: "5W40", mid: "5W40", high: "5W40", vhigh: "5W40" },
       adviceByKm: {
         low: "Fiat / Alfa / Jeep essence Fire ou T-Jet : 5W40 C3 norme Fiat S2.",
         mid: "5W40 100% synthèse recommandée.",
-        high: "Au-delà de 150 000 km : 5W40 C3 ou A3/B4.",
-        vhigh: "Fort kilométrage sans FAP : 10W40 semi-synthèse ou 5W40."
+        high: "150 000 – 200 000 km : 5W40 C3 ou A3/B4.",
+        vhigh: "Plus de 200 000 km : 5W40 100% synthèse recommandée en atelier."
       }
     },
     OPEL_GM_DEXOS: {
@@ -403,25 +403,25 @@ window.CARTER_VEHICLES_DB = (function () {
     US_ESS_V6_V8: {
       fap: false,
       oemNorm: "API SP / ILSAC GF-6A / ACEA A3/B4",
-      allowedViscosities: ["5W30", "5W40", "10W40"],
-      recommendedByKm: { low: "5W30", mid: "5W30", high: "5W40", vhigh: "10W40" },
+      allowedViscosities: ["5W30", "5W40"],
+      recommendedByKm: { low: "5W30", mid: "5W30", high: "5W40", vhigh: "5W40" },
       adviceByKm: {
         low: "Moteur essence américain : 5W30 API SP.",
         mid: "5W30 ou 5W40 100% synthèse.",
-        high: "Au-delà de 150 000 km sans FAP : 5W40 pour maintenir la pression d'huile à chaud.",
-        vhigh: "Fort kilométrage : 10W40 ou 5W40."
+        high: "150 000 – 200 000 km sans FAP : 5W40 pour maintenir la pression d'huile à chaud.",
+        vhigh: "Plus de 200 000 km : 5W40 100% synthèse recommandée."
       }
     },
     CLASSIC_NOFAP: {
       fap: false,
-      oemNorm: "ACEA A3/B4 / A3/B3 (Anciennes générations)",
-      allowedViscosities: ["5W40", "10W40", "15W40"],
-      recommendedByKm: { low: "5W40", mid: "10W40", high: "10W40", vhigh: "15W40" },
+      oemNorm: "ACEA A3/B4 (Anciennes générations)",
+      allowedViscosities: ["5W40", "10W40"],
+      recommendedByKm: { low: "5W40", mid: "5W40", high: "5W40", vhigh: "5W40" },
       adviceByKm: {
-        low: "Véhicule ancienne génération sans FAP : 5W40 synthèse ou 10W40 semi-synthèse.",
-        mid: "10W40 semi-synthèse idéale.",
-        high: "Au-delà de 150 000 km : 10W40 pour limiter les suintements.",
-        vhigh: "Très fort kilométrage (> 220 000 km) : 15W40 minérale ou 10W40."
+        low: "Véhicule ancienne génération sans FAP : 5W40 100% synthèse recommandée.",
+        mid: "5W40 synthèse (ou 10W40 semi-synthèse sur moteurs d'avant 2000).",
+        high: "150 000 – 200 000 km : 5W40 100% synthèse idéale.",
+        vhigh: "Plus de 200 000 km : 5W40 100% synthèse recommandée en atelier (ou 10W40 sur moteurs très anciens avant 2000)."
       }
     },
     ELECTRIC_EV: {

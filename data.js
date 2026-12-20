@@ -1,5 +1,6 @@
 // Catalogue Huiles Moteur EN STOCK — Magasin Carter-Cash Ris-Orangis (91130)
-// + Liaison avec la base mondiale de 40 marques (vehicles_db.js)
+// Avec classement en 3 Gammes : Premier Prix (eco), Qualité Moyenne (mid), Haut de Gamme (premium)
+// + Tranches kilométriques atelier (<100k, 100k-150k, 150k-200k, >200k km)
 
 window.CARTER_DATA = (function () {
   const STORE_INFO = {
@@ -9,46 +10,52 @@ window.CARTER_DATA = (function () {
     url: "https://www.carter-cash.com/accessoires/huiles/huiles-moteur"
   };
 
+  const TIER_META = {
+    eco: { id: "eco", label: "Premier Prix", badge: "PREMIER PRIX", color: "#2b8a3e" },
+    mid: { id: "mid", label: "Qualité Moyenne", badge: "QUALITÉ MOYENNE", color: "#1971c2" },
+    premium: { id: "premium", label: "Haut de Gamme", badge: "HAUT DE GAMME", color: "#c98600" }
+  };
+
   const MILEAGE_BRACKETS = [
     {
       id: "low",
-      label: "< 80 000 km",
-      shortLabel: "< 80k km",
+      label: "< 100 000 km",
+      shortLabel: "< 100k km",
       minKm: 0,
-      maxKm: 80000,
-      defaultKm: 45000,
+      maxKm: 100000,
+      defaultKm: 55000,
       tag: "Moteur récent",
       desc: "Jeux mécaniques d'origine — privilégiez la fluidité constructeur et l'économie de carburant."
     },
     {
       id: "mid",
-      label: "80 000 – 150 000 km",
-      shortLabel: "80k – 150k",
-      minKm: 80000,
+      label: "100 000 – 150 000 km",
+      shortLabel: "100k – 150k",
+      minKm: 100000,
       maxKm: 150000,
-      defaultKm: 115000,
+      defaultKm: 125000,
       tag: "Usage intermédiaire",
       desc: "Protection équilibrée conforme à la norme constructeur d'origine."
     },
     {
       id: "high",
-      label: "150 000 – 220 000 km",
-      shortLabel: "150k – 220k",
+      label: "150 000 – 200 000 km",
+      shortLabel: "150k – 200k",
       minKm: 150000,
-      maxKm: 220000,
-      defaultKm: 180000,
+      maxKm: 200000,
+      defaultKm: 175000,
       tag: "Kilométrage élevé",
-      desc: "Jeux légèrement accrus — film d'huile plus protecteur à chaud recommandé si le moteur le permet."
+      desc: "Protection renforcée à chaud (5W40 si moteur éligible, ou 5W30 FAP haute tenue)."
     },
     {
       id: "vhigh",
-      label: "> 220 000 km",
-      shortLabel: "> 220k km",
-      minKm: 220000,
-      maxKm: 450000,
-      defaultKm: 255000,
-      tag: "Fort kilométrage",
-      desc: "Réduction de la consommation d'huile et protection renforcée des joints et coussinets."
+      label: "> 200 000 km",
+      shortLabel: "> 200k km",
+      minKm: 200000,
+      maxKm: 500000,
+      defaultKm: 230000,
+      tag: "Plus de 200 000 km",
+      desc: "Préconisation atelier : 5W40 100% synthèse (sauf norme FAP imposant strictement 5W30)."
     }
   ];
 
@@ -69,6 +76,7 @@ window.CARTER_DATA = (function () {
     {
       id: "areca-f9508-0w20-5l",
       brand: "ARECA",
+      tier: "eco",
       title: "Huile moteur essence/hybride ARECA 0W20 (C5, VW 508/509, API SP, F9508), 5 litres",
       viscosity: "0W20",
       volumeL: 5,
@@ -85,11 +93,12 @@ window.CARTER_DATA = (function () {
       canStyle: "areca-grey",
       canBadge: "F9508",
       canSub: "0W20 C5 SP",
-      summary: "100% synthèse ultra-fluide pour moteurs hybrides asiatiques (Toyota, Kia, Hyundai, Honda, Mazda, Suzuki) et essence Euro 6d (VW 508/509, BMW, MB)."
+      summary: "Premier prix homologué 100% synthèse (fabrication française) pour hybrides asiatiques et essence Euro 6d."
     },
     {
       id: "total-0w20-hybrid-5l",
       brand: "TOTALENERGIES",
+      tier: "premium",
       title: "Huile moteur essence/hybride TOTALENERGIES QUARTZ 9000 XTRA 0W20 (API SP, ILSAC GF-6A), 5 litres",
       viscosity: "0W20",
       volumeL: 5,
@@ -106,11 +115,12 @@ window.CARTER_DATA = (function () {
       canStyle: "total-blue",
       canBadge: "XTRA 0W20",
       canSub: "HYBRID / SP",
-      summary: "Formule Eco-Science anti-LSPI idéale pour véhicules hybrides (Toyota, Lexus, Kia, Hyundai, Honda) et petits moteurs turbo récents."
+      summary: "Haut de gamme Eco-Science anti-LSPI pour véhicules hybrides (Toyota, Kia, Hyundai, Honda) et petits turbos."
     },
     {
       id: "areca-0w20-1l",
       brand: "ARECA",
+      tier: "eco",
       title: "Huile moteur essence/hybride ARECA 0W20 (C5, API SP / VW 508), 1 litre",
       viscosity: "0W20",
       volumeL: 1,
@@ -127,13 +137,14 @@ window.CARTER_DATA = (function () {
       canStyle: "areca-1l",
       canBadge: "F9508",
       canSub: "0W20 1L",
-      summary: "Format appoint 1 litre 0W20 C5 / API SP pour hybrides et motorisations récentes."
+      summary: "Format appoint 1 litre 0W20 C5 / API SP."
     },
 
     // ================= 0W30 =================
     {
       id: "areca-f9002-0w30-5l",
       brand: "ARECA",
+      tier: "eco",
       title: "Huile moteur essence/diesel ARECA 0W30 (C2, FAP, PSA B71 2312, FORTAX F9002), 5 litres",
       viscosity: "0W30",
       volumeL: 5,
@@ -150,11 +161,12 @@ window.CARTER_DATA = (function () {
       canStyle: "areca-grey",
       canBadge: "F9002",
       canSub: "0W30 B71 2312",
-      summary: "100% synthèse Low SAPS homologuée PSA B71 2312 et Ford 950-A pour BlueHDi, PureTech et diesels récents avec FAP."
+      summary: "Premier prix homologué PSA B71 2312 et Ford 950-A pour BlueHDi et PureTech."
     },
     {
       id: "total-ineo-first-0w30-5l",
       brand: "TOTALENERGIES",
+      tier: "premium",
       title: "Huile moteur essence/diesel TOTALENERGIES QUARTZ INEO FIRST 0W30 (C2, PSA B71 2312), 5 litres",
       viscosity: "0W30",
       volumeL: 5,
@@ -171,55 +183,14 @@ window.CARTER_DATA = (function () {
       canStyle: "total-silver",
       canBadge: "INEO FIRST",
       canSub: "0W-30 PSA",
-      summary: "Huile première monte Peugeot/Citroën/DS/Opel pour démarrages ultra-rapides à froid et économies de carburant."
+      summary: "Haut de gamme première monte Peugeot/Citroën/DS/Opel."
     },
 
     // ================= 5W30 =================
     {
-      id: "areca-f7007-5w30-5l",
-      brand: "ARECA",
-      title: "Huile moteur essence/diesel ARECA 5W30 (C3, FAP, FORTAX F7007), 5 litres",
-      viscosity: "5W30",
-      volumeL: 5,
-      fap: true,
-      acea: "ACEA C3",
-      norms: ["VW 504.00/507.00", "MB 229.51", "MB 229.52", "BMW LL-04", "Porsche C30", "ACEA C3"],
-      motorisation: "Essence/Diesel",
-      ref: "PF018144",
-      price: 46.90,
-      inStock: true,
-      stockQty: 14,
-      mileageRange: [0, 300000],
-      mileageLabel: "0 – 300 000 km (FAP)",
-      canStyle: "areca-grey",
-      canBadge: "F7007",
-      canSub: "5W30 504/507",
-      summary: "100% synthèse Low SAPS C3 (VW 504/507, BMW LL-04, MB 229.51, Kia/Hyundai CRDi FAP) offrant une excellente tenue même à fort kilométrage."
-    },
-    {
-      id: "areca-f7217-5w30-5l",
-      brand: "ARECA",
-      title: "Huile moteur essence/diesel ARECA 5W30 (C2/C3, PSA/RN17 F7217), 5 litres",
-      viscosity: "5W30",
-      volumeL: 5,
-      fap: true,
-      acea: "ACEA C2 / C3",
-      norms: ["PSA B71 2290", "RENAULT RN17", "MB 229.51", "ACEA C2", "ACEA C3", "API SP"],
-      motorisation: "Essence/Diesel",
-      ref: "PF021061",
-      price: 41.90,
-      inStock: true,
-      stockQty: 19,
-      mileageRange: [0, 280000],
-      mileageLabel: "0 – 280 000 km (FAP)",
-      canStyle: "areca-grey",
-      canBadge: "F7217",
-      canSub: "5W30 RN17",
-      summary: "Synthèse polyvalente homologuée Renault RN17, PSA B71 2290 et ACEA C2/C3 (compatible moteurs FAP européens et asiatiques)."
-    },
-    {
       id: "areca-f7002-5w30-5l",
       brand: "ARECA",
+      tier: "eco",
       title: "Huile moteur essence/diesel ARECA 5W30 (C2, FAP, F7002), 5 litres",
       viscosity: "5W30",
       volumeL: 5,
@@ -231,37 +202,17 @@ window.CARTER_DATA = (function () {
       price: 36.90,
       inStock: true,
       stockQty: 22,
-      mileageRange: [0, 220000],
-      mileageLabel: "0 – 220 000 km",
+      mileageRange: [0, 260000],
+      mileageLabel: "Tous kilométrages (FAP)",
       canStyle: "areca-silver",
       canBadge: "F7002",
       canSub: "5W30 C2 FAP",
-      summary: "Formule Fuel Economy Low SAPS très populaire chez Carter-Cash pour moteurs PSA HDi, Toyota D-4D/Hybride fort km et Kia/Hyundai."
-    },
-    {
-      id: "areca-f7004-5w30-c4-5l",
-      brand: "ARECA",
-      title: "Huile moteur diesel ARECA 5W30 (C4, FAP, RENAULT RN0720, F7004), 5 litres",
-      viscosity: "5W30",
-      volumeL: 5,
-      fap: true,
-      acea: "ACEA C4",
-      norms: ["RENAULT RN0720", "MB 226.51", "ACEA C4"],
-      motorisation: "Diesel FAP",
-      ref: "PF019240",
-      price: 39.90,
-      inStock: true,
-      stockQty: 16,
-      mileageRange: [0, 300000],
-      mileageLabel: "0 – 300 000 km (dCi FAP)",
-      canStyle: "areca-grey",
-      canBadge: "F7004",
-      canSub: "5W30 RN0720",
-      summary: "Spécifique Renault/Dacia/Nissan dCi FAP (très faible taux de cendres ACEA C4 / RN0720)."
+      summary: "Premier prix Low SAPS C2 très populaire chez Carter-Cash pour PSA HDi, Toyota et Kia/Hyundai."
     },
     {
       id: "areca-f7005-5w30-a5b5-5l",
       brand: "ARECA",
+      tier: "eco",
       title: "Huile moteur essence/diesel ARECA 5W30 (A5/B5, FORD WSS-M2C913-D, F7005), 5 litres",
       viscosity: "5W30",
       volumeL: 5,
@@ -273,79 +224,61 @@ window.CARTER_DATA = (function () {
       price: 35.90,
       inStock: true,
       stockQty: 15,
-      mileageRange: [0, 220000],
-      mileageLabel: "0 – 220 000 km",
+      mileageRange: [0, 200000],
+      mileageLabel: "0 – 200 000 km",
       canStyle: "areca-silver",
       canBadge: "F7005",
       canSub: "5W30 A5/B5",
-      summary: "Norme Ford 913-D et ACEA A5/B5 (également idéale pour Kia, Hyundai, Mazda, Volvo essence sans FAP)."
+      summary: "Premier prix norme Ford 913-D et ACEA A5/B5 (Ford, Kia, Hyundai, Mazda, Volvo sans FAP)."
     },
     {
-      id: "total-ineo-rcp-5w30-5l",
-      brand: "TOTALENERGIES",
-      title: "Huile moteur essence/diesel TOTALENERGIES QUARTZ INEO RCP 5W30 (Stellantis FPW9.55535/03, PureTech & 1.5 BlueHDi), 5 litres",
+      id: "areca-f7004-5w30-c4-5l",
+      brand: "ARECA",
+      tier: "eco",
+      title: "Huile moteur diesel ARECA 5W30 (C4, FAP, RENAULT RN0720, F7004), 5 litres",
       viscosity: "5W30",
       volumeL: 5,
       fap: true,
-      acea: "ACEA C3",
-      norms: ["FPW9.55535/03", "PSA B71 2290", "PSA B71 2297", "ACEA C3"],
-      motorisation: "Essence/Diesel",
-      ref: "PF026105",
-      price: 49.90,
+      acea: "ACEA C4",
+      norms: ["RENAULT RN0720", "MB 226.51", "ACEA C4"],
+      motorisation: "Diesel FAP",
+      ref: "PF019240",
+      price: 39.90,
       inStock: true,
-      stockQty: 13,
-      mileageRange: [0, 300000],
-      mileageLabel: "Tous km (PureTech / 1.5 BlueHDi)",
-      canStyle: "total-silver",
-      canBadge: "INEO RCP",
-      canSub: "5W-30 FPW9",
-      summary: "Nouvelle huile officielle Stellantis développée spécifiquement pour protéger la chaîne des 1.5 BlueHDi et la courroie des 1.2 PureTech."
+      stockQty: 16,
+      mileageRange: [0, 350000],
+      mileageLabel: "Tous km (dCi FAP)",
+      canStyle: "areca-grey",
+      canBadge: "F7004",
+      canSub: "5W30 RN0720",
+      summary: "Premier prix homologué Renault/Dacia/Nissan dCi FAP (ACEA C4 / RN0720)."
     },
     {
-      id: "castrol-edge-5w30-5l",
-      brand: "CASTROL",
-      title: "Huile moteur essence/diesel CASTROL EDGE 5W30 LL (C3, FAP, VW 504/507), 5 litres",
+      id: "areca-f7217-5w30-5l",
+      brand: "ARECA",
+      tier: "mid",
+      title: "Huile moteur essence/diesel ARECA 5W30 (C2/C3, PSA/RN17 F7217), 5 litres",
       viscosity: "5W30",
       volumeL: 5,
       fap: true,
-      acea: "ACEA C3",
-      norms: ["VW 504.00/507.00", "MB 229.51", "Porsche C30", "BMW LL-04", "ACEA C3"],
+      acea: "ACEA C2 / C3",
+      norms: ["PSA B71 2290", "RENAULT RN17", "MB 229.51", "ACEA C2", "ACEA C3", "API SP"],
       motorisation: "Essence/Diesel",
-      ref: "PF015922",
-      price: 52.90,
+      ref: "PF021061",
+      price: 41.90,
       inStock: true,
-      stockQty: 9,
+      stockQty: 19,
       mileageRange: [0, 350000],
-      mileageLabel: "0 – 350 000 km",
-      canStyle: "castrol-gold-5l",
-      canBadge: "EDGE",
-      canSub: "5W-30 LL",
-      summary: "Technologie Fluid TITANIUM haute pression. Protection maximale pour Audi/VW/BMW/Mercedes et diesels FAP même fort kilométrage."
-    },
-    {
-      id: "castrol-edge-5w30-1l",
-      brand: "CASTROL",
-      title: "Huile moteur essence/diesel CASTROL EDGE 5W30 LL (C3, FAP, VW 504/507), 1 litre",
-      viscosity: "5W30",
-      volumeL: 1,
-      fap: true,
-      acea: "ACEA C3",
-      norms: ["VW 504.00/507.00", "MB 229.51", "Porsche C30", "ACEA C3"],
-      motorisation: "Essence/Diesel",
-      ref: "155031",
-      price: 14.90,
-      inStock: true,
-      stockQty: 31,
-      mileageRange: [0, 350000],
-      mileageLabel: "Appoint / Tous km",
-      canStyle: "castrol-green-1l",
-      canBadge: "EDGE",
-      canSub: "5W-30 LL",
-      summary: "Bidon 1 litre idéal pour l'appoint ou compléter un carter > 5L."
+      mileageLabel: "Tous km (FAP)",
+      canStyle: "areca-grey",
+      canBadge: "F7217",
+      canSub: "5W30 RN17",
+      summary: "Qualité moyenne équilibrée homologuée Renault RN17, PSA B71 2290 et ACEA C2/C3."
     },
     {
       id: "elf-fulltech-fe-5w30-5l",
       brand: "ELF",
+      tier: "mid",
       title: "Huile moteur diesel ELF EVOLUTION FULL-TECH FE 5W30 (C4, FAP, RN0720), 5 litres",
       viscosity: "5W30",
       volumeL: 5,
@@ -357,16 +290,105 @@ window.CARTER_DATA = (function () {
       price: 44.90,
       inStock: true,
       stockQty: 12,
-      mileageRange: [0, 300000],
-      mileageLabel: "0 – 300 000 km",
+      mileageRange: [0, 350000],
+      mileageLabel: "Tous km (dCi FAP)",
       canStyle: "elf-blue",
       canBadge: "FULL-TECH",
       canSub: "5W-30 RN0720",
-      summary: "Huile officielle Renault/Dacia/Nissan dCi FAP (ACEA C4 / RN0720) à très faible teneur en cendres."
+      summary: "Qualité moyenne/constructeur ELF officielle Renault/Dacia/Nissan dCi FAP (RN0720)."
+    },
+    {
+      id: "areca-f7007-5w30-5l",
+      brand: "ARECA",
+      tier: "mid",
+      title: "Huile moteur essence/diesel ARECA 5W30 (C3, FAP, FORTAX F7007), 5 litres",
+      viscosity: "5W30",
+      volumeL: 5,
+      fap: true,
+      acea: "ACEA C3",
+      norms: ["VW 504.00/507.00", "MB 229.51", "MB 229.52", "BMW LL-04", "Porsche C30", "ACEA C3"],
+      motorisation: "Essence/Diesel",
+      ref: "PF018144",
+      price: 46.90,
+      inStock: true,
+      stockQty: 14,
+      mileageRange: [0, 350000],
+      mileageLabel: "Tous km (FAP)",
+      canStyle: "areca-grey",
+      canBadge: "F7007",
+      canSub: "5W30 504/507",
+      summary: "Qualité moyenne Fortax 100% synthèse Low SAPS C3 (VW 504/507, BMW LL-04, MB 229.51)."
+    },
+    {
+      id: "total-ineo-rcp-5w30-5l",
+      brand: "TOTALENERGIES",
+      tier: "premium",
+      title: "Huile moteur essence/diesel TOTALENERGIES QUARTZ INEO RCP 5W30 (Stellantis FPW9.55535/03, PureTech & 1.5 BlueHDi), 5 litres",
+      viscosity: "5W30",
+      volumeL: 5,
+      fap: true,
+      acea: "ACEA C3",
+      norms: ["FPW9.55535/03", "PSA B71 2290", "PSA B71 2297", "ACEA C3"],
+      motorisation: "Essence/Diesel",
+      ref: "PF026105",
+      price: 49.90,
+      inStock: true,
+      stockQty: 13,
+      mileageRange: [0, 350000],
+      mileageLabel: "Tous km (PureTech / 1.5 BlueHDi)",
+      canStyle: "total-silver",
+      canBadge: "INEO RCP",
+      canSub: "5W-30 FPW9",
+      summary: "Haut de gamme officielle Stellantis développée pour protéger la chaîne des 1.5 BlueHDi et la courroie des 1.2 PureTech."
+    },
+    {
+      id: "castrol-edge-5w30-5l",
+      brand: "CASTROL",
+      tier: "premium",
+      title: "Huile moteur essence/diesel CASTROL EDGE 5W30 LL (C3, FAP, VW 504/507), 5 litres",
+      viscosity: "5W30",
+      volumeL: 5,
+      fap: true,
+      acea: "ACEA C3",
+      norms: ["VW 504.00/507.00", "MB 229.51", "Porsche C30", "BMW LL-04", "ACEA C3"],
+      motorisation: "Essence/Diesel",
+      ref: "PF015922",
+      price: 52.90,
+      inStock: true,
+      stockQty: 9,
+      mileageRange: [0, 400000],
+      mileageLabel: "Tous km (FAP)",
+      canStyle: "castrol-gold-5l",
+      canBadge: "EDGE",
+      canSub: "5W-30 LL",
+      summary: "Haut de gamme Fluid TITANIUM haute pression. Protection maximale pour Audi/VW/BMW/Mercedes et diesels FAP."
+    },
+    {
+      id: "castrol-edge-5w30-1l",
+      brand: "CASTROL",
+      tier: "premium",
+      title: "Huile moteur essence/diesel CASTROL EDGE 5W30 LL (C3, FAP, VW 504/507), 1 litre",
+      viscosity: "5W30",
+      volumeL: 1,
+      fap: true,
+      acea: "ACEA C3",
+      norms: ["VW 504.00/507.00", "MB 229.51", "Porsche C30", "ACEA C3"],
+      motorisation: "Essence/Diesel",
+      ref: "155031",
+      price: 14.90,
+      inStock: true,
+      stockQty: 31,
+      mileageRange: [0, 400000],
+      mileageLabel: "Appoint / Tous km",
+      canStyle: "castrol-green-1l",
+      canBadge: "EDGE",
+      canSub: "5W-30 LL",
+      summary: "Bidon 1 litre appoint haut de gamme."
     },
     {
       id: "areca-f7007-5w30-1l",
       brand: "ARECA",
+      tier: "eco",
       title: "Huile moteur essence/diesel ARECA 5W30 (C3, FAP, FORTAX F7007), 1 litre",
       viscosity: "5W30",
       volumeL: 1,
@@ -378,7 +400,7 @@ window.CARTER_DATA = (function () {
       price: 11.90,
       inStock: true,
       stockQty: 26,
-      mileageRange: [0, 300000],
+      mileageRange: [0, 350000],
       mileageLabel: "Appoint / Tous km",
       canStyle: "areca-1l",
       canBadge: "F7007",
@@ -386,31 +408,11 @@ window.CARTER_DATA = (function () {
       summary: "Format appoint 1 litre 5W30 C3 compatible FAP."
     },
 
-    // ================= 5W40 =================
-    {
-      id: "areca-f6003-5w40-c3-5l",
-      brand: "ARECA",
-      title: "Huile moteur essence/diesel ARECA 5W40 (C3, FAP, F6003), 5 litres",
-      viscosity: "5W40",
-      volumeL: 5,
-      fap: true,
-      acea: "ACEA C3",
-      norms: ["VW 505.01", "BMW LL-04", "MB 229.51", "GM Dexos 2", "FIAT 9.55535-S2", "ACEA C3"],
-      motorisation: "Essence/Diesel",
-      ref: "PF014820",
-      price: 34.90,
-      inStock: true,
-      stockQty: 27,
-      mileageRange: [80000, 400000],
-      mileageLabel: "100 000 – 350 000+ km",
-      canStyle: "areca-grey",
-      canBadge: "F6003",
-      canSub: "5W40 C3 FAP",
-      summary: "L'alliée des moteurs kilométrés (y compris FAP BMW LL-04, MB 229.51, Kia/Hyundai CRDi, VW 505.01, GM Dexos 2) : film plus épais à chaud."
-    },
+    // ================= 5W40 (CLÉ POUR > 150k / > 200 000 KM !) =================
     {
       id: "areca-f4000-5w40-a3b4-5l",
       brand: "ARECA",
+      tier: "eco",
       title: "Huile moteur essence/diesel ARECA 5W40 (A3/B4, FORTAX F4000), 5 litres",
       viscosity: "5W40",
       volumeL: 5,
@@ -422,16 +424,17 @@ window.CARTER_DATA = (function () {
       price: 29.90,
       inStock: true,
       stockQty: 38,
-      mileageRange: [80000, 380000],
-      mileageLabel: "80 000 – 300 000 km",
+      mileageRange: [0, 500000],
+      mileageLabel: "Idéal > 150 000 / > 200 000 km",
       canStyle: "areca-silver",
       canBadge: "F4000",
       canSub: "5W40 A3/B4",
-      summary: "Best-seller Carter-Cash 100% synthèse pour moteurs essence et diesel sans FAP à kilométrage intermédiaire ou élevé."
+      summary: "Premier prix 100% synthèse incontournable chez Carter-Cash pour les véhicules > 200 000 km sans FAP."
     },
     {
       id: "elf-evolution-5w40-5l",
       brand: "ELF",
+      tier: "mid",
       title: "Huile moteur essence/diesel ELF EVOLUTION 900 NF 5W40 (A3/B4, RN0710), 5 litres",
       viscosity: "5W40",
       volumeL: 5,
@@ -443,16 +446,17 @@ window.CARTER_DATA = (function () {
       price: 32.90,
       inStock: true,
       stockQty: 34,
-      mileageRange: [80000, 350000],
-      mileageLabel: "80 000 – 300 000 km",
+      mileageRange: [0, 500000],
+      mileageLabel: "Idéal > 150 000 / > 200 000 km",
       canStyle: "elf-blue",
       canBadge: "900 NF",
       canSub: "5W-40 A3/B4",
-      summary: "100% synthèse idéale pour moteurs sans FAP > 120 000 km (Renault, Dacia, PSA, VW, Kia/Hyundai) : haute protection anti-usure."
+      summary: "Qualité moyenne ELF 100% synthèse offrant un excellent compromis longévité/prix pour > 200 000 km sans FAP."
     },
     {
       id: "total-quartz-9000-5w40-5l",
       brand: "TOTALENERGIES",
+      tier: "premium",
       title: "Huile moteur essence/diesel TOTALENERGIES QUARTZ 9000 5W40 (A3/B4, PSA B71 2296), 5 litres",
       viscosity: "5W40",
       volumeL: 5,
@@ -464,16 +468,61 @@ window.CARTER_DATA = (function () {
       price: 35.90,
       inStock: true,
       stockQty: 21,
-      mileageRange: [80000, 350000],
-      mileageLabel: "80 000 – 300 000 km",
+      mileageRange: [0, 500000],
+      mileageLabel: "Idéal > 150 000 / > 200 000 km",
       canStyle: "total-silver",
       canBadge: "QUARTZ 9000",
       canSub: "5W-40 A3/B4",
-      summary: "Technologie Age-Resistance : protection renforcée contre l'oxydation et l'usure pour moteurs sans FAP."
+      summary: "Haut de gamme Age-Resistance : protection maximale contre l'oxydation et l'usure > 200 000 km sans FAP."
+    },
+    {
+      id: "areca-f6003-5w40-c3-5l",
+      brand: "ARECA",
+      tier: "eco",
+      title: "Huile moteur essence/diesel ARECA 5W40 (C3, FAP, F6003), 5 litres",
+      viscosity: "5W40",
+      volumeL: 5,
+      fap: true,
+      acea: "ACEA C3",
+      norms: ["VW 505.01", "BMW LL-04", "MB 229.51", "GM Dexos 2", "FIAT 9.55535-S2", "ACEA C3"],
+      motorisation: "Essence/Diesel",
+      ref: "PF014820",
+      price: 34.90,
+      inStock: true,
+      stockQty: 27,
+      mileageRange: [80000, 500000],
+      mileageLabel: "Idéal > 150k / > 200k km (FAP C3)",
+      canStyle: "areca-grey",
+      canBadge: "F6003",
+      canSub: "5W40 C3 FAP",
+      summary: "Premier prix 5W40 C3 compatible FAP (BMW LL-04, MB 229.51, Kia/Hyundai CRDi, VW 505.01, Dexos 2, Fiat S2)."
+    },
+    {
+      id: "castrol-edge-5w40-c3-5l",
+      brand: "CASTROL",
+      tier: "premium",
+      title: "Huile moteur essence/diesel CASTROL EDGE 5W40 M / C3 (FAP, BMW LL-04, MB 229.51, VW 505.01), 5 litres",
+      viscosity: "5W40",
+      volumeL: 5,
+      fap: true,
+      acea: "ACEA C3",
+      norms: ["BMW LL-04", "MB 229.51", "VW 505.01", "GM Dexos 2", "FIAT 9.55535-S2", "ACEA C3"],
+      motorisation: "Essence/Diesel",
+      ref: "PF018450",
+      price: 48.90,
+      inStock: true,
+      stockQty: 10,
+      mileageRange: [80000, 500000],
+      mileageLabel: "Haut de gamme > 150k / > 200k km (FAP)",
+      canStyle: "castrol-gold-5l",
+      canBadge: "EDGE",
+      canSub: "5W-40 C3",
+      summary: "Haut de gamme Castrol Fluid TITANIUM en 5W40 C3 compatible FAP pour moteurs allemands/coréens > 200 000 km."
     },
     {
       id: "areca-5w40-a3b4-1l",
       brand: "ARECA",
+      tier: "eco",
       title: "Huile moteur essence/diesel ARECA 5W40 (A3/B4, F4000), 1 litre",
       viscosity: "5W40",
       volumeL: 1,
@@ -485,19 +534,20 @@ window.CARTER_DATA = (function () {
       price: 8.90,
       inStock: true,
       stockQty: 42,
-      mileageRange: [80000, 400000],
-      mileageLabel: "Appoint / > 100 000 km",
+      mileageRange: [0, 500000],
+      mileageLabel: "Appoint / > 150 000 km",
       canStyle: "areca-1l",
       canBadge: "F4000",
       canSub: "5W40 1L",
-      summary: "Format appoint 1 litre 5W40 synthèse pour moteurs essence et diesel sans FAP."
+      summary: "Format appoint 1 litre 5W40 synthèse."
     },
 
-    // ================= 10W40 =================
+    // ================= 10W40 (UNIQUEMENT POUR ANCIENS MOTEURS SANS FAP / CHOIX MANUEL) =================
     {
       id: "areca-s3000-10w40-5l",
       brand: "ARECA",
-      title: "Huile moteur essence/diesel ARECA 10W40 (Semi-Synthèse, S3000, Fort Kilométrage), 5 litres",
+      tier: "eco",
+      title: "Huile moteur essence/diesel ARECA 10W40 (Semi-Synthèse, S3000), 5 litres",
       viscosity: "10W40",
       volumeL: 5,
       fap: false,
@@ -508,16 +558,17 @@ window.CARTER_DATA = (function () {
       price: 23.90,
       inStock: true,
       stockQty: 48,
-      mileageRange: [140000, 500000],
-      mileageLabel: "> 150 000 km (Sans FAP)",
+      mileageRange: [150000, 500000],
+      mileageLabel: "Anciens moteurs < 2003 (Sans FAP)",
       canStyle: "areca-silver",
       canBadge: "S3000",
       canSub: "10W40 A3/B4",
-      summary: "Spécialement adaptée aux moteurs sans FAP fortement kilométrés : compense les jeux d'usure et réduit la consommation d'huile."
+      summary: "Premier prix semi-synthèse 10W40 réservé aux anciens moteurs essence/diesel sans FAP."
     },
     {
       id: "total-quartz-7000-10w40-5l",
       brand: "TOTALENERGIES",
+      tier: "mid",
       title: "Huile moteur essence/diesel TOTALENERGIES QUARTZ 7000 10W40 (A3/B4, PSA B71 2300), 5 litres",
       viscosity: "10W40",
       volumeL: 5,
@@ -529,78 +580,34 @@ window.CARTER_DATA = (function () {
       price: 29.90,
       inStock: true,
       stockQty: 25,
-      mileageRange: [140000, 500000],
-      mileageLabel: "> 150 000 km (Sans FAP)",
+      mileageRange: [150000, 500000],
+      mileageLabel: "Anciens moteurs < 2003 (Sans FAP)",
       canStyle: "total-silver",
       canBadge: "QUARTZ 7000",
       canSub: "10W-40",
-      summary: "Technologie Clean-Shield : garde propres les moteurs essence/diesel kilométrés sans FAP tout en maintenant une pression stable."
-    },
-    {
-      id: "areca-s3000-10w40-1l",
-      brand: "ARECA",
-      title: "Huile moteur essence/diesel ARECA 10W40 (Semi-Synthèse, S3000), 1 litre",
-      viscosity: "10W40",
-      volumeL: 1,
-      fap: false,
-      acea: "ACEA A3/B4",
-      norms: ["PSA B71 2300", "RENAULT RN0700", "ACEA A3/B4"],
-      motorisation: "Essence/Diesel",
-      ref: "112018",
-      price: 6.90,
-      inStock: true,
-      stockQty: 36,
-      mileageRange: [140000, 500000],
-      mileageLabel: "Appoint / > 150 000 km",
-      canStyle: "areca-1l",
-      canBadge: "S3000",
-      canSub: "10W40 1L",
-      summary: "Format appoint 1 litre 10W40 semi-synthèse pour moteurs kilométrés sans FAP."
-    },
-
-    // ================= 15W40 =================
-    {
-      id: "cc-15w40-mineral-5l",
-      brand: "CARTER-CASH",
-      title: "Huile moteur essence/diesel PREMIER PRIX 15W40 (Minérale A3/B3, Très Fort Kilométrage), 5 litres",
-      viscosity: "15W40",
-      volumeL: 5,
-      fap: false,
-      acea: "ACEA A3/B3",
-      norms: ["API SL/CF", "MB 229.1", "VW 505.00", "ACEA A3/B3"],
-      motorisation: "Essence/Diesel",
-      ref: "104512",
-      price: 18.90,
-      inStock: true,
-      stockQty: 16,
-      mileageRange: [220000, 600000],
-      mileageLabel: "> 220 000 km (Anciens)",
-      canStyle: "areca-mineral",
-      canBadge: "15W40",
-      canSub: "MINÉRALE A3/B3",
-      summary: "Huile minérale épaisse réservée aux véhicules anciens sans FAP (> 220 000 km) présentant des suintements ou une consommation d'huile."
+      summary: "Semi-synthèse Clean-Shield pour moteurs anciens sans FAP."
     }
   ];
 
-  // Raccourcis rapides sur l'écran d'accueil (Europe + Asie dont Kia, Hyundai, Toyota + véhicules des photos)
   const QUICK_PRESETS = [
-    { brandId: "citroen", modelId: "c3-picasso", year: 2009, fuel: "Diesel", km: 185000 },
+    { brandId: "citroen", modelId: "c3-picasso", year: 2009, fuel: "Diesel", km: 220000 },
     { brandId: "audi", modelId: "q3", year: 2011, fuel: "Diesel", km: 145000 },
     { brandId: "peugeot", modelId: "partner", year: 2011, fuel: "Diesel", km: 165000 },
     { brandId: "kia", modelId: "sportage", year: 2022, fuel: "Hybride", km: 95000 },
-    { brandId: "hyundai", modelId: "tucson", year: 2018, fuel: "Diesel", km: 175000 },
-    { brandId: "toyota", modelId: "yaris", year: 2020, fuel: "Hybride", km: 110000 }
+    { brandId: "hyundai", modelId: "tucson", year: 2018, fuel: "Diesel", km: 215000 },
+    { brandId: "tesla", modelId: "model-3", year: 2023, fuel: "Électrique", km: 65000 }
   ];
 
   function getBracketForKm(km) {
-    if (km < 80000) return MILEAGE_BRACKETS[0];
+    if (km < 100000) return MILEAGE_BRACKETS[0];
     if (km < 150000) return MILEAGE_BRACKETS[1];
-    if (km < 220000) return MILEAGE_BRACKETS[2];
+    if (km < 200000) return MILEAGE_BRACKETS[2];
     return MILEAGE_BRACKETS[3];
   }
 
   return {
     STORE_INFO,
+    TIER_META,
     MILEAGE_BRACKETS,
     VISCOSITIES,
     VISCOSITY_RANK,

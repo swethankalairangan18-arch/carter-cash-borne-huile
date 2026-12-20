@@ -720,13 +720,12 @@
       eng.adviceByKm.high = "Moteur > 150 000 km AVEC FAP : huile 5W30 C2/C3 (ou 5W40 C3) compatible FAP obligatoire pour ne pas colmater le filtre.";
       eng.adviceByKm.vhigh = "Fort kilométrage AVEC FAP : restez impérativement sur une huile Low SAPS compatible FAP (jamais de 10W40/15W40).";
     } else if (!hasFap && baseEngine.fap) {
-      // L'utilisateur indique SANS FAP -> autorise 5W40 / 10W40 pour les forts kilométrages
+      // L'utilisateur indique SANS FAP -> 5W40 100% synthèse recommandée au-delà de 150 000 / 200 000 km (jamais 15W40!)
       if (!eng.allowedViscosities.includes("5W40")) eng.allowedViscosities.push("5W40");
-      if (!eng.allowedViscosities.includes("10W40")) eng.allowedViscosities.push("10W40");
       eng.recommendedByKm.high = "5W40";
-      eng.recommendedByKm.vhigh = "10W40";
-      eng.adviceByKm.high = "Moteur > 150 000 km SANS FAP : passer en 5W40 renforce le film d'huile à chaud et limite la consommation d'huile.";
-      eng.adviceByKm.vhigh = "Fort kilométrage (> 220 000 km) SANS FAP : une 10W40 semi-synthèse ou 5W40 compense l'usure mécanique.";
+      eng.recommendedByKm.vhigh = "5W40";
+      eng.adviceByKm.high = "Moteur 150 000 – 200 000 km SANS FAP : passez en 5W40 100% synthèse pour renforcer le film d'huile à chaud.";
+      eng.adviceByKm.vhigh = "Plus de 200 000 km SANS FAP : préconisation atelier 5W40 100% synthèse (protège turbo et poussoirs à froid tout en limitant la conso d'huile à chaud).";
     }
 
     return eng;
@@ -1230,9 +1229,54 @@
     }
 
     els.mileageControlBar.classList.remove("hidden");
-    els.categoryNoticesBar.classList.add("hidden");
     const bracket = DATA.getBracketForKm(state.km);
     const recVisc = engine.recommendedByKm[bracket.id];
+
+    // Algorithme 3 Gammes de Prix (Premier Prix / Qualité Moyenne / Haut de Gamme) en stock Ris-Orangis
+    const eligible5L = DATA.OILS
+      .filter((o) => o.inStock && o.volumeL === 5 && isFuelCompatible(o, engine) && (!engine.fap || o.fap))
+      .map((oil) => ({ oil, evalInfo: evaluateOilForVehicle(oil, engine, state.km) }))
+      .filter((x) => x.oil.viscosity === recVisc || x.evalInfo.allowed)
+      .sort((a, b) => b.evalInfo.score - a.evalInfo.score || a.oil.price - b.oil.price);
+
+    const sameVisc5L = eligible5L.filter((x) => x.oil.viscosity === recVisc);
+    const poolForTiers = sameVisc5L.length > 0 ? sameVisc5L : eligible5L;
+
+    const ecoPick = poolForTiers.find((x) => x.oil.tier === "eco") || poolForTiers[poolForTiers.length - 1];
+    const midPick = poolForTiers.find((x) => x.oil.tier === "mid") || poolForTiers.find((x) => x.oil.id !== ecoPick?.oil.id) || ecoPick;
+    const premPick = poolForTiers.find((x) => x.oil.tier === "premium") || poolForTiers[0];
+
+    const tierCards = [
+      { key: "eco", label: "1. PREMIER PRIX (RIS)", pick: ecoPick },
+      { key: "mid", label: "2. QUALITÉ MOYENNE", pick: midPick },
+      { key: "premium", label: "3. HAUT DE GAMME", pick: premPick }
+    ].filter((t) => Boolean(t.pick));
+
+    if (tierCards.length > 0) {
+      els.categoryNoticesBar.classList.remove("hidden");
+      els.categoryNoticesBar.innerHTML = `
+        <div class="tier-reco-strip">
+          ${tierCards.map((t) => {
+            const p = formatPriceParts(t.pick.oil.price);
+            return `
+              <button type="button" class="tier-reco-card tier-${t.key}" data-oil-id="${t.pick.oil.id}">
+                <div class="tier-reco-info">
+                  <span class="tier-reco-tag">${t.label} • ${t.pick.oil.viscosity}</span>
+                  <span class="tier-reco-name">${t.pick.oil.brand} ${t.pick.oil.canBadge} (${t.pick.oil.ref})</span>
+                </div>
+                <span class="tier-reco-price">${p.euros},${p.cents}€</span>
+              </button>
+            `;
+          }).join("")}
+        </div>
+      `;
+      els.categoryNoticesBar.querySelectorAll(".tier-reco-card").forEach((btn) => {
+        btn.addEventListener("click", () => openOilModal(btn.dataset.oilId));
+      });
+    } else {
+      els.categoryNoticesBar.classList.add("hidden");
+      els.categoryNoticesBar.innerHTML = "";
+    }
 
     // 1. Kilométrage
     els.kmExactDisplay.textContent = formatKm(state.km);
@@ -1360,7 +1404,10 @@
 
           <div class="oil-specs-list">
             <div class="spec-row"><strong>Norme :</strong> ${primaryNorm}</div>
-            <div class="spec-row"><strong>Viscosité :</strong> <span class="spec-visc-pill">${oil.viscosity}</span></div>
+            <div class="spec-row">
+              <strong>Viscosité :</strong> <span class="spec-visc-pill">${oil.viscosity}</span>
+              ${oil.tier && DATA.TIER_META[oil.tier] ? `<span class="card-tier-pill ${oil.tier}">${DATA.TIER_META[oil.tier].badge}</span>` : ""}
+            </div>
             <div class="spec-row"><strong>Motorisation :</strong> ${oil.motorisation}</div>
             <div class="spec-row"><strong>Kilométrage :</strong> ${oil.mileageLabel}</div>
           </div>

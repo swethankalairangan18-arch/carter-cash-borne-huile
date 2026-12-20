@@ -1499,6 +1499,89 @@ body {
   background: rgba(95, 18, 22, 0.88);
 }
 
+/* Barre algorithme 3 Gammes de Prix (Premier Prix / Qualité Moyenne / Haut de Gamme) */
+.tier-reco-strip {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.tier-reco-card {
+  background: rgba(20, 22, 27, 0.92);
+  border: 1.5px solid #595f6c;
+  border-radius: 8px;
+  padding: 5px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  color: #ffffff;
+  text-align: left;
+  transition: transform 0.1s, border-color 0.12s;
+}
+
+.tier-reco-card:hover {
+  transform: translateY(-1px);
+  border-color: var(--cc-yellow);
+}
+
+.tier-reco-card.tier-eco { border-left: 5px solid #2b8a3e; }
+.tier-reco-card.tier-mid { border-left: 5px solid #1971c2; }
+.tier-reco-card.tier-premium { border-left: 5px solid #e0a800; }
+
+.tier-reco-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.tier-reco-tag {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.tier-eco .tier-reco-tag { color: #69db7c; }
+.tier-mid .tier-reco-tag { color: #74c0fc; }
+.tier-premium .tier-reco-tag { color: #ffd43b; }
+
+.tier-reco-name {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #f1f3f5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tier-reco-price {
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 900;
+  font-size: 16px;
+  color: #ff6b6b;
+  flex-shrink: 0;
+}
+
+.card-tier-pill {
+  display: inline-block;
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 800;
+  font-size: 9.5px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: #ffffff;
+  margin-left: 4px;
+}
+
+.card-tier-pill.eco { background: #2b8a3e; }
+.card-tier-pill.mid { background: #1971c2; }
+.card-tier-pill.premium { background: #c98600; }
+
 /* Bloc magasins alternatifs dans les cartes et modales (quand absent à Ris-Orangis) */
 .other-stores-box {
   margin: 0 12px 6px 12px;
@@ -1569,10 +1652,10 @@ body {
   background: #141517;
   border: 2px solid var(--cc-yellow-border);
   border-radius: 999px;
-  padding: 6px 18px;
+  padding: 4px 16px;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
 }
 
@@ -1584,9 +1667,9 @@ body {
 
 .warning-banner p {
   color: #f3cd29;
-  font-size: 13.5px;
+  font-size: 12.5px;
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.2;
 }
 
 /* Barre Kilométrage + Recommandation + Tri (intégrée dans le style borne sombre) */
@@ -1595,11 +1678,11 @@ body {
   background: rgba(24, 25, 29, 0.88);
   border: 1.5px solid #595d66;
   border-radius: 10px;
-  padding: 7px 12px;
+  padding: 5px 10px;
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.28);
 }
 
@@ -2029,16 +2112,16 @@ body {
 
 /* Zone visuel bidon d'huile */
 .oil-visual-wrap {
-  height: 112px;
+  height: 82px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding-top: 8px;
+  padding-top: 5px;
 }
 
 .oil-can-svg {
-  height: 100px;
+  height: 76px;
   width: auto;
   filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.22));
 }
@@ -2132,24 +2215,25 @@ body {
 /* QR Code centré (identique aux photos) */
 .oil-qr-wrap {
   flex: 1;
+  min-height: 46px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 4px 0 6px 0;
+  padding: 2px 0 4px 0;
 }
 
 .oil-qr-svg {
-  width: 64px;
-  height: 64px;
+  width: 48px;
+  height: 48px;
   background: #ffffff;
-  padding: 3px;
+  padding: 2px;
   border-radius: 2px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
 /* Pied de carte divisé : Bloc vert EN STOCK + Référence | Prix Rouge Géant */
 .oil-card-footer {
-  height: 58px;
+  height: 52px;
   flex-shrink: 0;
   display: grid;
   grid-template-columns: 54% 46%;
