@@ -1079,6 +1079,89 @@ body {
   color: #4f545e;
 }
 
+/* Grille Choix FAP (Étape 6 : Avec FAP / Sans FAP) */
+.fap-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 18px;
+  max-width: 860px;
+  margin-top: 12px;
+}
+
+.fap-choice-card {
+  position: relative;
+  background: linear-gradient(180deg, #f7f8fa 0%, #e1e4e9 100%);
+  border: 3px solid #aeb2b9;
+  border-radius: 12px;
+  padding: 26px 22px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.34);
+  transition: transform 0.12s, border-color 0.12s, background 0.12s;
+}
+
+.fap-choice-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--cc-red);
+  background: #ffffff;
+}
+
+.fap-choice-card.is-likely {
+  border-color: var(--cc-green);
+}
+
+.fap-likely-pill {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: var(--cc-green);
+  color: #ffffff;
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 800;
+  font-size: 10.5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.fap-big-emblem {
+  padding: 8px 22px;
+  border-radius: 8px;
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 900;
+  font-size: 24px;
+  letter-spacing: 0.6px;
+}
+
+.fap-big-emblem.yes {
+  background: var(--cc-yellow);
+  color: var(--cc-fap-text);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
+}
+
+.fap-big-emblem.no {
+  background: #2f333c;
+  color: #ffffff;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.22);
+}
+
+.fap-choice-title {
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 900;
+  font-size: 20px;
+  color: #1c1e22;
+}
+
+.fap-choice-desc {
+  font-size: 13px;
+  font-weight: 500;
+  color: #464b54;
+  line-height: 1.4;
+}
+
 /* Étape 3 : Motorisation + Kilométrage côte à côte */
 .step3-layout {
   display: grid;

@@ -11,13 +11,14 @@
     selectedVehicle: null, // { brand, model, year, fuel, engine }
     km: 150000,
 
-    // État du sélecteur 5 étapes
-    selectorStep: 1, // 1: Marque, 2: Modèle, 3: Année, 4: Carburant, 5: Cylindrée
+    // État du sélecteur 6 étapes
+    selectorStep: 1, // 1: Marque, 2: Modèle, 3: Année, 4: Carburant, 5: Cylindrée, 6: FAP
     selectedRegion: "all", // "all" | "france" | "asia" | "germany" | "europe" | "america"
     draftBrandId: null,
     draftModelId: null,
     draftYear: null,
     draftFuel: null,
+    draftEngine: null,
     searchQuery: "",
 
     // Filtres & Tri sur l'écran Huile Moteur
@@ -293,7 +294,7 @@
       els.vehicleSummary.innerHTML = `
         <div class="vehicle-empty-state">
           <div class="vehicle-empty-title">SÉLECTIONNEZ VOTRE VÉHICULE</div>
-          <div class="vehicle-empty-sub">1. Marque → 2. Modèle → 3. Année → 4. Carburant → 5. Cylindrée</div>
+          <div class="vehicle-empty-sub">1. Marque → 2. Modèle → 3. Année → 4. Carburant → 5. Cylindrée → 6. FAP</div>
         </div>
       `;
       return;
@@ -333,7 +334,8 @@
         2: "2. CHOISISSEZ LE MODÈLE",
         3: "3. CHOISISSEZ L'ANNÉE",
         4: "4. ESSENCE, DIESEL OU HYBRIDE",
-        5: "5. CHOISISSEZ LA CYLINDRÉE"
+        5: "5. CHOISISSEZ LA CYLINDRÉE",
+        6: "6. AVEC OU SANS FAP (DÉPOLLUTION)"
       };
       els.subnavTitle.textContent = titles[state.selectorStep] || "CHOISIR UN VÉHICULE";
       els.stockFilterBtn.classList.add("dimmed");
@@ -355,6 +357,7 @@
       state.draftModelId = null;
       state.draftYear = null;
       state.draftFuel = null;
+      state.draftEngine = null;
     }
 
     renderViewChrome();
@@ -411,7 +414,8 @@
     else if (state.selectorStep === 2) renderStep2Models();
     else if (state.selectorStep === 3) renderStep3Years();
     else if (state.selectorStep === 4) renderStep4Fuel();
-    else renderStep5Cylindree();
+    else if (state.selectorStep === 5) renderStep5Cylindree();
+    else renderStep6Fap();
   }
 
   function renderSearchResults(q) {
@@ -633,7 +637,7 @@
     });
   }
 
-  // ÉTAPE 5 : CYLINDRÉE (1.0, 1.2, 1.5, 1.6, 2.0, etc.) -> ACCÈS DIRECT AUX HUILES
+  // ÉTAPE 5 : CYLINDRÉE -> ÉTAPE 6 : AVEC OU SANS FAP
   function renderStep5Cylindree() {
     const brand = getBrand(state.draftBrandId);
     const model = getModel(brand, state.draftModelId);
@@ -648,7 +652,7 @@
     els.selectorBody.innerHTML = `
       <div class="selector-section-heading">
         <span>${brand.name} ${model.name} (${state.draftYear} • ${state.draftFuel}) — Choisissez la cylindrée</span>
-        <span class="sub-hint">Cliquez sur votre cylindrée pour afficher les huiles compatibles</span>
+        <span class="sub-hint">Étape suivante : Avec ou Sans FAP</span>
       </div>
       <div class="cylindree-grid">
         ${engines.map((eng, idx) => `
@@ -657,7 +661,6 @@
             <div class="cyl-info">
               <div class="cyl-title">${eng.label}</div>
               <div class="cyl-meta">
-                <span class="fap-mini-tag ${eng.fap ? "yes" : "no"}">FAP : ${eng.fap ? "OUI" : "NON"}</span>
                 <span>Norme : ${eng.oemNorm}</span>
                 <span>Carter : ${eng.capacityL.toString().replace(".", ",")} L</span>
               </div>
@@ -669,8 +672,96 @@
 
     els.selectorBody.querySelectorAll(".cylindree-card").forEach((card) => {
       card.addEventListener("click", () => {
-        const eng = engines[Number(card.dataset.idx)];
-        applyVehicleSelection(brand, model, state.draftYear, state.draftFuel, eng, state.km);
+        state.draftEngine = engines[Number(card.dataset.idx)];
+        state.selectorStep = 6;
+        renderSelector();
+      });
+    });
+  }
+
+  // ÉTAPE 6 : AVEC FAP OU SANS FAP -> OUVERTURE DES HUILES COMPATIBLES
+  function applyFapChoiceToEngine(baseEngine, hasFap) {
+    const cleanLabel = baseEngine.label.replace(/\s*\((?:Sans FAP|Avec FAP|FAP)\)/gi, "").trim();
+    const eng = Object.assign({}, baseEngine, {
+      label: cleanLabel,
+      fap: hasFap,
+      recommendedByKm: Object.assign({}, baseEngine.recommendedByKm),
+      adviceByKm: Object.assign({}, baseEngine.adviceByKm),
+      allowedViscosities: baseEngine.allowedViscosities.slice()
+    });
+
+    if (hasFap && !baseEngine.fap) {
+      // L'utilisateur indique AVEC FAP sur un moteur par défaut sans FAP -> sécurise en Low SAPS FAP!
+      eng.allowedViscosities = eng.allowedViscosities.filter((v) => v !== "10W40" && v !== "15W40");
+      if (!eng.allowedViscosities.includes("5W30")) eng.allowedViscosities.unshift("5W30");
+      ["low", "mid", "high", "vhigh"].forEach((k) => {
+        if (eng.recommendedByKm[k] === "10W40" || eng.recommendedByKm[k] === "15W40") {
+          eng.recommendedByKm[k] = "5W30";
+        }
+      });
+      eng.oemNorm = eng.oemNorm.includes("C2") || eng.oemNorm.includes("C3") || eng.oemNorm.includes("C4")
+        ? eng.oemNorm
+        : `${eng.oemNorm} (ACEA C2/C3 FAP)`;
+      eng.adviceByKm.high = "Moteur > 150 000 km AVEC FAP : huile 5W30 C2/C3 (ou 5W40 C3) compatible FAP obligatoire pour ne pas colmater le filtre.";
+      eng.adviceByKm.vhigh = "Fort kilométrage AVEC FAP : restez impérativement sur une huile Low SAPS compatible FAP (jamais de 10W40/15W40).";
+    } else if (!hasFap && baseEngine.fap) {
+      // L'utilisateur indique SANS FAP -> autorise 5W40 / 10W40 pour les forts kilométrages
+      if (!eng.allowedViscosities.includes("5W40")) eng.allowedViscosities.push("5W40");
+      if (!eng.allowedViscosities.includes("10W40")) eng.allowedViscosities.push("10W40");
+      eng.recommendedByKm.high = "5W40";
+      eng.recommendedByKm.vhigh = "10W40";
+      eng.adviceByKm.high = "Moteur > 150 000 km SANS FAP : passer en 5W40 renforce le film d'huile à chaud et limite la consommation d'huile.";
+      eng.adviceByKm.vhigh = "Fort kilométrage (> 220 000 km) SANS FAP : une 10W40 semi-synthèse ou 5W40 compense l'usure mécanique.";
+    }
+
+    return eng;
+  }
+
+  function renderStep6Fap() {
+    const brand = getBrand(state.draftBrandId);
+    const model = getModel(brand, state.draftModelId);
+    const eng = state.draftEngine;
+    if (!brand || !model || !state.draftYear || !state.draftFuel || !eng) {
+      state.selectorStep = 5;
+      renderSelector();
+      return;
+    }
+
+    const likelyFap = Boolean(eng.fap);
+
+    els.selectorBody.innerHTML = `
+      <div class="selector-section-heading">
+        <span>${brand.name} ${model.name} (${state.draftYear} • ${eng.displacement} ${state.draftFuel}) — Votre véhicule a-t-il un FAP ?</span>
+        <span class="sub-hint">Filtre à particules (Dépollution) — indispensable pour choisir la bonne huile</span>
+      </div>
+      <div class="fap-choice-grid">
+        <button type="button" class="fap-choice-card ${likelyFap ? "is-likely" : ""}" data-fap="yes">
+          ${likelyFap ? `<span class="fap-likely-pill">★ Probable (${state.draftYear})</span>` : ""}
+          <span class="fap-big-emblem yes">AVEC FAP</span>
+          <span class="fap-choice-title">Dépollution : OUI</span>
+          <span class="fap-choice-desc">
+            Véhicule équipé d'un filtre à particules (Diesel Euro 5/6 dès 2010–2011 ou Essence récent GPF).<br/>
+            <strong>Huile COMPATIBLE FAP (Low SAPS C2/C3/C4/C5) obligatoire.</strong>
+          </span>
+        </button>
+
+        <button type="button" class="fap-choice-card ${!likelyFap ? "is-likely" : ""}" data-fap="no">
+          ${!likelyFap ? `<span class="fap-likely-pill">★ Probable (${state.draftYear})</span>` : ""}
+          <span class="fap-big-emblem no">SANS FAP</span>
+          <span class="fap-choice-title">Dépollution : NON</span>
+          <span class="fap-choice-desc">
+            Véhicule sans filtre à particules (Diesel ancien, Essence sans GPF ou Hybride classique).<br/>
+            <strong>Huiles 5W30, 5W40 ou 10W40 autorisées selon le kilométrage.</strong>
+          </span>
+        </button>
+      </div>
+    `;
+
+    els.selectorBody.querySelectorAll(".fap-choice-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        const hasFap = card.dataset.fap === "yes";
+        const finalEngine = applyFapChoiceToEngine(eng, hasFap);
+        applyVehicleSelection(brand, model, state.draftYear, state.draftFuel, finalEngine, state.km);
       });
     });
   }
@@ -1038,7 +1129,7 @@
     els.changeVehicleBtn.addEventListener("click", () => openSelector(1));
     els.homeBtn.addEventListener("click", () => openSelector(1));
 
-    // Bouton RETOUR : remonte proprement 5 -> 4 -> 3 -> 2 -> 1
+    // Bouton RETOUR : remonte proprement 6 -> 5 -> 4 -> 3 -> 2 -> 1
     els.backBtn.addEventListener("click", () => {
       if (state.view === "oils") {
         const sel = state.selectedVehicle;
@@ -1047,7 +1138,8 @@
           state.draftModelId = sel.model.id;
           state.draftYear = sel.year;
           state.draftFuel = sel.fuel;
-          openSelector(5);
+          state.draftEngine = sel.engine;
+          openSelector(6);
         } else {
           openSelector(1);
         }
@@ -1063,7 +1155,7 @@
       }
     });
 
-    // Clic sur les 5 pastilles d'étapes
+    // Clic sur les 6 pastilles d'étapes
     els.selectorStepper.querySelectorAll(".step-pill").forEach((pill) => {
       pill.addEventListener("click", () => {
         const target = Number(pill.dataset.step);
@@ -1081,6 +1173,9 @@
           renderSelector();
         } else if (target === 5 && state.draftFuel) {
           state.selectorStep = 5;
+          renderSelector();
+        } else if (target === 6 && state.draftEngine) {
+          state.selectorStep = 6;
           renderSelector();
         }
       });
