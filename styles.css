@@ -1652,6 +1652,68 @@ body {
   color: #8a1116;
 }
 
+/* Badges stricts dual status (skill universal-vehicle-lubricant-selector) */
+.km-match-ribbon.verify {
+  background: #d97706;
+  color: #ffffff;
+}
+
+.oil-card.is-verify-card {
+  box-shadow: 0 0 0 2px #f59f00, 0 8px 20px rgba(0, 0, 0, 0.42);
+}
+
+.oil-card.is-rejected-card {
+  opacity: 0.72;
+  box-shadow: 0 0 0 2px #c92a2a, 0 6px 16px rgba(0, 0, 0, 0.4);
+}
+
+.stock-ref-box.stock-unconfirmed {
+  background: linear-gradient(180deg, #525965 0%, #3b414c 100%);
+}
+
+.stock-ref-box.stock-unconfirmed .stock-status-txt {
+  font-size: 9.8px;
+  letter-spacing: 0.2px;
+}
+
+.stock-ref-box.stock-unconfirmed .ref-code-pill {
+  background: #e9ecef;
+  color: #212529;
+  font-size: 10.5px;
+}
+
+.price-red.price-missing {
+  font-size: 14px;
+  font-weight: 800;
+  color: #495057;
+  letter-spacing: 0;
+  text-align: center;
+}
+
+.modal-dual-pill {
+  display: inline-block;
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 800;
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 5px;
+  color: #ffffff;
+}
+
+.modal-dual-pill.confirmed { background: #2b8a3e; }
+.modal-dual-pill.verify { background: #d97706; }
+.modal-dual-pill.not-compat { background: #c92a2a; }
+.modal-dual-pill.stock-nc { background: #495057; }
+
+.tds-source-line {
+  font-size: 11.5px;
+  color: #495057;
+  background: #e9ecef;
+  border-left: 3px solid var(--cc-navy);
+  padding: 7px 10px;
+  border-radius: 4px;
+}
+
 .modal-stores-list {
   display: flex;
   flex-direction: column;

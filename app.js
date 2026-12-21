@@ -104,27 +104,67 @@
   }
 
   function formatPriceParts(price) {
-    const fixed = price.toFixed(2).replace(".", ",");
+    if (price === null || price === undefined || Number.isNaN(Number(price))) {
+      return { euros: "—", cents: "", missing: true };
+    }
+    const fixed = Number(price).toFixed(2).replace(".", ",");
     const [euros, cents] = fixed.split(",");
-    return { euros, cents };
+    return { euros, cents, missing: false };
   }
 
   function normalizeNormStr(str) {
-    return str.toUpperCase().replace(/\s+/g, "").replace(/[()]/g, "");
+    return String(str || "").toUpperCase().replace(/\s+/g, "").replace(/[()]/g, "");
   }
 
-  function hasNormMatch(oil, engine) {
-    if (!engine) return false;
-    const engCompact = normalizeNormStr(engine.oemNorm);
-    const normRegex = /\b(?:FPW9\.55535\/03|B71\s?\d{4}|RN\d{2,4}|50[1245789]\.\d{2}|LL-0[14]|LL-17|229\.\d{1,2}|226\.51|M2C\d{3}-[ABDE]|9\.55535-[A-Z0-9]+|DEXOS\s?2|API\s?SP|GF-6A|A5\/B5|A3\/B4|A3\/B3|C[2345])\b/g;
-    const engCodes = (engine.oemNorm.toUpperCase().match(normRegex) || []).map(normalizeNormStr);
-
-    return oil.norms.some((n) => {
-      const nCompact = normalizeNormStr(n);
-      if (engCompact.includes(nCompact) || nCompact.includes(engCompact)) return true;
-      const nCodes = (n.toUpperCase().match(normRegex) || []).map(normalizeNormStr);
-      return nCodes.some((c) => engCodes.includes(c));
+  // Extrait UNIQUEMENT les codes d'homologation OEM précis (jamais ACEA C2/C3/A3/B4 ni API génériques)
+  function extractOemTokens(text) {
+    const t = String(text || "").toUpperCase();
+    const tokens = new Set();
+    const patterns = [
+      /FPW9\.55535\/\d{2}/g,
+      /B71\s?\d{4}/g,
+      /RN\s?\d{4}/g,
+      /RN17(?:\s?FE|\s?RSA)?/g,
+      /50[1245789]\.\d{2}/g,
+      /511[\.\s]?00/g,
+      /LONGLIFE-0[14]/g,
+      /LL-0[14]/g,
+      /LL-17(?:\s?FE\+?)?/g,
+      /229\.\d{1,2}/g,
+      /226\.51/g,
+      /226\.5(?!\d)/g,
+      /C20|C30|C40|A40/g,
+      /DEXOS\s?2/g,
+      /M2C\d{3}-[A-Z0-9]+/g,
+      /9\.55535-[A-Z0-9]+/g,
+      /STJLR\.\d{2}\.\d{4}/g
+    ];
+    patterns.forEach((re) => {
+      const m = t.match(re);
+      if (m) {
+        m.forEach((tok) => {
+          // Normalise 511 00 -> 511.00 et LONGLIFE-04 -> LL-04
+          let norm = normalizeNormStr(tok);
+          if (norm === "51100") norm = "511.00";
+          if (norm === "LONGLIFE-04") norm = "LL-04";
+          if (norm === "LONGLIFE-01") norm = "LL-01";
+          tokens.add(norm);
+        });
+      }
     });
+    return Array.from(tokens);
+  }
+
+  function hasExactTokenMatch(specList, engTokens) {
+    if (!Array.isArray(specList) || specList.length === 0 || engTokens.length === 0) return [];
+    const matched = [];
+    specList.forEach((s) => {
+      const sTokens = extractOemTokens(s);
+      sTokens.forEach((tok) => {
+        if (engTokens.includes(tok) && !matched.includes(s)) matched.push(s);
+      });
+    });
+    return matched;
   }
 
   function isFuelCompatible(oil, engine) {
@@ -135,48 +175,90 @@
     return true;
   }
 
+  // Moteur strict à 4 états conforme au skill universal-vehicle-lubricant-selector :
+  // "CONFIRMED" | "NEEDS_VERIFICATION" | "NOT_COMPATIBLE" | "UNAVAILABLE"
   function evaluateOilForVehicle(oil, engine, km) {
     const bracket = DATA.getBracketForKm(km);
     const recVisc = engine.recommendedByKm[bracket.id];
-    const allowed = engine.allowedViscosities.includes(oil.viscosity);
-    const fapBlocked = engine.fap && !oil.fap;
-    const normMatch = hasNormMatch(oil, engine);
-    const withinKmRange = km >= oil.mileageRange[0] && km <= oil.mileageRange[1];
 
-    let status = "other";
-    let badgeText = "";
-    let score = 0;
-
-    if (fapBlocked) {
-      status = "warn-fap";
-      badgeText = "NON FAP";
-      score = -100;
-    } else if (oil.viscosity === recVisc && (normMatch || withinKmRange)) {
-      status = normMatch && withinKmRange ? "ideal" : (withinKmRange ? "ideal" : "compat");
-      badgeText = normMatch ? "★ IDÉAL KM" : (withinKmRange ? "★ IDÉAL KM" : "COMPATIBLE");
-      score =
-        100 +
-        (normMatch ? 40 : 0) +
-        (withinKmRange ? 20 : -15) +
-        (oil.volumeL === 5 ? 10 : 0) +
-        (oil.inStock ? 8 : -20);
-    } else if (allowed) {
-      status = "compat";
-      badgeText = normMatch ? "NORME OK" : "COMPATIBLE";
-      score =
-        50 +
-        (normMatch ? 30 : 0) +
-        (withinKmRange ? 10 : -5) +
-        (oil.volumeL === 5 ? 8 : 0) +
-        (oil.inStock ? 6 : -20);
-    } else {
-      status = "other";
-      badgeText = "";
-      score = 10 + (oil.inStock ? 4 : -20);
+    // 1. Catégorie de fluide / Véhicule électrique
+    if (oil.fluidCategory && oil.fluidCategory !== "engine_oil") {
+      return { compatStatus: "NOT_COMPATIBLE", status: "warn-fap", badgeText: "MAUVAIS FLUIDE", reason: "Ce produit n'est pas une huile moteur.", score: -200, recVisc, fapBlocked: false, allowed: false, officialMatches: [], meetsMatches: [] };
+    }
+    if (engine.isElectric) {
+      return { compatStatus: "NOT_COMPATIBLE", status: "warn-fap", badgeText: "EV — INTERDIT", reason: "Véhicule 100% électrique : aucune huile moteur requise.", score: -200, recVisc, fapBlocked: false, allowed: false, officialMatches: [], meetsMatches: [] };
     }
 
-    return { status, badgeText, score, recVisc, normMatch, fapBlocked, allowed, withinKmRange };
+    // 2. Carburant / FAP
+    if (!isFuelCompatible(oil, engine)) {
+      return { compatStatus: "NOT_COMPATIBLE", status: "warn-fap", badgeText: "NON COMPATIBLE", reason: "Catégorie carburant incompatible.", score: -150, recVisc, fapBlocked: false, allowed: false, officialMatches: [], meetsMatches: [] };
+    }
+    const fapBlocked = Boolean(engine.fap && !oil.fap);
+    if (fapBlocked) {
+      return { compatStatus: "NOT_COMPATIBLE", status: "warn-fap", badgeText: "NON FAP", reason: "Moteur équipé d'un FAP : huile non Low-SAPS interdite.", score: -120, recVisc, fapBlocked: true, allowed: false, officialMatches: [], meetsMatches: [] };
+    }
+
+    // 3. Viscosité autorisée par le constructeur
+    const allowed = engine.allowedViscosities.includes(oil.viscosity);
+    if (!allowed) {
+      return { compatStatus: "NOT_COMPATIBLE", status: "warn-fap", badgeText: "VISC. REFUSÉE", reason: `Viscosité ${oil.viscosity} non autorisée pour ce moteur (autorisées : ${engine.allowedViscosities.join(", ")}).`, score: -80, recVisc, fapBlocked: false, allowed: false, officialMatches: [], meetsMatches: [] };
+    }
+
+    // 4. Homologation OEM formelle vs « satisfait aux exigences » vs norme générique
+    const engTokens = extractOemTokens(engine.oemNorm);
+    const officialMatches = hasExactTokenMatch(oil.officialApprovals || [], engTokens);
+    const meetsMatches = hasExactTokenMatch(oil.meetsSpecs || [], engTokens);
+
+    let compatStatus = "NEEDS_VERIFICATION";
+    let status = "compat";
+    let badgeText = "À VÉRIFIER";
+    let reason = "";
+    let score = 0;
+
+    if (officialMatches.length > 0) {
+      compatStatus = oil.stockStatus === "OUT_OF_STOCK" ? "UNAVAILABLE" : "CONFIRMED";
+      status = oil.viscosity === recVisc ? "ideal" : "compat";
+      badgeText = compatStatus === "UNAVAILABLE" ? "COMP. NON DISPO" : "✓ CONFIRMÉ";
+      reason = `Homologation officielle confirmée par TDS : ${officialMatches.join(", ")}.`;
+      score = 100 + (oil.viscosity === recVisc ? 25 : 0) + (oil.volumeL === 5 ? 5 : 0) + (oil.photoVerified ? 4 : 0);
+    } else if (meetsMatches.length > 0) {
+      compatStatus = "NEEDS_VERIFICATION";
+      status = "verify";
+      badgeText = "À VÉRIFIER";
+      reason = `Le fabricant indique « satisfait aux exigences de » (${meetsMatches.join(", ")}), sans homologation formelle confirmée sur TDS.`;
+      score = 40 + (oil.viscosity === recVisc ? 10 : 0);
+    } else if (engTokens.length > 0) {
+      compatStatus = "NOT_COMPATIBLE";
+      status = "warn-fap";
+      badgeText = "NORME ABSENTE";
+      reason = `Homologation constructeur requise (${engine.oemNorm}) non couverte par cette huile.`;
+      score = -50;
+    } else {
+      compatStatus = "NEEDS_VERIFICATION";
+      status = "verify";
+      badgeText = "À VÉRIFIER";
+      reason = `Aucune homologation constructeur spécifique vérifiée pour ce moteur (${engine.oemNorm}) : confirmez la norme API/ILSAC/ACEA dans le manuel du véhicule.`;
+      score = 20 + (oil.viscosity === recVisc ? 10 : 0);
+    }
+
+    return {
+      compatStatus,
+      status,
+      badgeText,
+      reason,
+      score,
+      recVisc,
+      normMatch: officialMatches.length > 0,
+      fapBlocked: false,
+      allowed,
+      officialMatches,
+      meetsMatches,
+      withinKmRange: true
+    };
   }
+
+  // Expose pour tests automatisés Node.js
+  window.CARTER_MATCHER = { extractOemTokens, evaluateOilForVehicle };
 
   // =========================================================================
   // GÉNÉRATEURS VISUELS SVG (BIDONS D'HUILE + QR CODES)
@@ -835,12 +917,18 @@
       list = list.filter((item) => item.oil.fap);
     }
 
+    // Quand "En stock" / "Confirmés seuls" est activé, on ne garde que les homologations CONFIRMED
     if (state.onlyInStock) {
-      list = list.filter((item) => item.oil.inStock);
+      list = list.filter((item) => item.evalInfo.compatStatus === "CONFIRMED");
+    }
+
+    // Masquer les NON COMPATIBLE en vue "Voir tout" (on peut toujours cliquer une viscosité à gauche pour voir les rejets explicites)
+    if (state.selectedViscosity === "ALL") {
+      list = list.filter((item) => item.evalInfo.compatStatus !== "NOT_COMPATIBLE");
     }
 
     if (state.sortBy === "recommended") {
-      list.sort((a, b) => b.evalInfo.score - a.evalInfo.score || a.oil.price - b.oil.price);
+      list.sort((a, b) => b.evalInfo.score - a.evalInfo.score || ((a.oil.price || 999) - (b.oil.price || 999)));
     } else if (state.sortBy === "viscosity") {
       list.sort((a, b) => {
         const va = DATA.VISCOSITY_RANK[a.oil.viscosity] || 99;
@@ -848,7 +936,7 @@
         return va - vb || b.evalInfo.score - a.evalInfo.score;
       });
     } else if (state.sortBy === "price") {
-      list.sort((a, b) => a.oil.price - b.oil.price);
+      list.sort((a, b) => (a.oil.price || 999) - (b.oil.price || 999));
     }
 
     return list;
@@ -1002,15 +1090,12 @@
     const allItems = result.items;
     const notices = result.notices.slice();
 
-    // Alerte globale si au moins un produit préconisé est absent à Ris-Orangis
-    const absentItems = allItems.filter((it) => !it.inStockRis);
-    if (absentItems.length > 0) {
-      notices.unshift({
-        type: "warn",
-        title: `Indisponible en stock au magasin Carter-Cash Ris-Orangis (${absentItems.length} article${absentItems.length > 1 ? "s" : ""})`,
-        text: "Certaines normes spécifiques (boîte auto DSG/ZF/WS, liquide EV, CHF 11S, LDS...) ne sont pas stockées à Ris-Orangis (91) : consultez sur chaque carte la liste des autres magasins Carter-Cash proches où elles sont disponibles !"
-      });
-    }
+    // Alerte honnête : filtres MISFAT / refroidissement ARECA / fluides OEM — stock Ris-Orangis non connecté
+    notices.push({
+      type: "info",
+      title: "Stock Ris-Orangis (91)",
+      text: "NON CONFIRMÉ en temps réel (aucune API magasin connectée). Confirmez la référence exacte et la disponibilité au comptoir ou sur carter-cash.com."
+    });
 
     if (notices.length > 0) {
       els.categoryNoticesBar.classList.remove("hidden");
@@ -1032,7 +1117,7 @@
       return `
         <button type="button" class="visc-tile ${isAct ? "active" : ""} ${cnt === 0 ? "disabled-visc" : ""}" data-subcat="${sc.id}">
           <span class="visc-code" style="font-size:12.5px;">${sc.label}</span>
-          <span class="visc-meta">${cnt} réf.</span>
+          <span class="visc-meta">${cnt} fiche${cnt > 1 ? "s" : ""}</span>
         </button>
       `;
     }).join("");
@@ -1046,34 +1131,28 @@
       });
     });
 
-    // Filtrage par sous-catégorie + filtre stock Ris-Orangis
     let shown = allItems.slice();
     if (state.activeSubcat !== "ALL") {
       shown = shown.filter((it) => it.subcat === state.activeSubcat);
     }
-    if (state.onlyInStock) {
-      shown = shown.filter((it) => it.inStockRis);
-    }
 
-    const inStockRisCount = shown.filter((it) => it.inStockRis).length;
-    els.stockCountVal.textContent = inStockRisCount;
-    els.stockFilterBtn.classList.toggle("active-filter", state.onlyInStock);
-    els.stockBtnLabel.textContent = state.onlyInStock ? "Ris seul" : "En stock";
-    els.cardsCounter.textContent = `${shown.length} produit${shown.length > 1 ? "s" : ""}`;
+    els.stockCountVal.textContent = "0";
+    els.stockFilterBtn.classList.remove("active-filter");
+    els.stockBtnLabel.textContent = "À vérifier";
+    els.cardsCounter.textContent = `${shown.length} fiche${shown.length > 1 ? "s" : ""}`;
 
     if (shown.length === 0) {
       els.oilCardsTrack.innerHTML = `
         <div class="empty-oils-card">
-          <h3>Aucun article préconisé dans cette sous-catégorie</h3>
-          <p>Cette pièce ou ce fluide n'est pas nécessaire sur votre ${brand.name} ${model.name} (${year} • ${fuel}), ou est filtré par « En stock ».</p>
-          <button type="button" id="resetPartFilterBtn" class="btn-red-kiosk">Voir tous les articles préconisés</button>
+          <h3>Aucun article dans cette sous-catégorie</h3>
+          <p>Cette pièce ou ce fluide n'est pas nécessaire sur votre ${brand.name} ${model.name} (${year} • ${fuel}).</p>
+          <button type="button" id="resetPartFilterBtn" class="btn-red-kiosk">Voir toutes les fiches</button>
         </div>
       `;
       const rb = document.getElementById("resetPartFilterBtn");
       if (rb) {
         rb.addEventListener("click", () => {
           state.activeSubcat = "ALL";
-          state.onlyInStock = false;
           renderPartsCategory(cat);
         });
       }
@@ -1082,12 +1161,12 @@
     }
 
     els.oilCardsTrack.innerHTML = shown.map((item) => {
-      const { euros, cents } = formatPriceParts(item.price);
-      const storesPreview = (item.otherStores || []).slice(0, 3);
+      const p = formatPriceParts(item.price);
+      const isConfirmed = item.compatStatus === "CONFIRMED";
       return `
-        <article class="oil-card ${item.inStockRis ? "is-recommended-km" : ""}">
-          <div class="km-match-ribbon ${item.inStockRis ? "ideal" : "warn-fap"}">
-            ${item.inStockRis ? "★ PRÉCONISÉ" : "ABSENT RIS-ORANGIS"}
+        <article class="oil-card ${isConfirmed ? "is-recommended-km" : "is-verify-card"}">
+          <div class="km-match-ribbon ${isConfirmed ? "ideal" : "verify"}">
+            ${isConfirmed ? "✓ CONFIRMÉ" : "À VÉRIFIER"}
           </div>
 
           <div class="oil-visual-wrap">${renderPartVisualSvg(item)}</div>
@@ -1104,27 +1183,17 @@
             <div class="spec-row"><strong>${item.spec3Label} :</strong> ${item.spec3Val}</div>
           </div>
 
-          ${!item.inStockRis && storesPreview.length > 0 ? `
-            <div class="other-stores-box">
-              <strong>Indisponible à Ris-Orangis — Dispo dans :</strong>
-              ${storesPreview.map((s) => `
-                <div class="other-store-line">
-                  <span>• ${s.store.name.replace("Carter-Cash ", "")} (${s.store.dept}) — ${s.store.distanceKm} km</span>
-                  <span><strong>${s.qty} en stock</strong></span>
-                </div>
-              `).join("")}
-            </div>
-          ` : `<div class="oil-qr-wrap">${renderQrSvg(item.ref)}</div>`}
+          <div class="oil-qr-wrap">${renderQrSvg(item.ref)}</div>
 
           <div class="oil-card-footer">
-            <div class="stock-ref-box ${item.inStockRis ? "" : "absent-ris"}">
-              <span class="stock-status-txt">${item.inStockRis ? "EN STOCK RIS (91)" : "ABSENT RIS-ORANGIS"}</span>
-              <span class="ref-label-txt">${item.inStockRis ? "Référence en rayon :" : `Dispo dans ${(item.otherStores || []).length} magasin(s) :`}</span>
+            <div class="stock-ref-box stock-unconfirmed">
+              <span class="stock-status-txt">STOCK NON CONFIRMÉ</span>
+              <span class="ref-label-txt">Ris-Orangis (91) :</span>
               <span class="ref-code-pill">${item.ref}</span>
             </div>
             <div class="price-box">
-              <div class="price-red">
-                <span class="price-euros">${euros}</span><span class="price-cents">,${cents}€</span>
+              <div class="price-red ${p.missing ? "price-missing" : ""}">
+                ${p.missing ? `<span>À vérifier</span>` : `<span class="price-euros">${p.euros}</span><span class="price-cents">,${p.cents}€</span>`}
               </div>
             </div>
           </div>
@@ -1144,50 +1213,33 @@
 
   function openPartModal(item) {
     const sel = state.selectedVehicle;
-    const { euros, cents } = formatPriceParts(item.price);
-    els.oilModalTitle.textContent = `${item.subcatLabel} — Réf. ${item.ref}`;
+    const p = formatPriceParts(item.price);
+    els.oilModalTitle.textContent = `${item.subcatLabel} — ${item.brand}`;
     els.oilModalBody.innerHTML = `
       <div class="modal-oil-top">
         <div style="display:flex;justify-content:center">${renderPartVisualSvg(item)}</div>
         <div>
           <h3 style="font-family:Montserrat,sans-serif;font-size:17px;font-weight:900;margin-bottom:6px;">${item.title}</h3>
           <p style="font-size:13.5px;color:#3d414a;line-height:1.4;margin-bottom:10px;">${item.summary}</p>
-          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-            <span style="background:${item.inStockRis ? '#72a024' : '#c92a2a'};color:#fff;font-family:Montserrat,sans-serif;font-weight:800;font-size:12px;padding:4px 10px;border-radius:5px;">
-              ${item.inStockRis ? `EN STOCK — Ris-Orangis (91) • ${item.stockQty} en rayon` : "INDISPONIBLE À RIS-ORANGIS (91)"}
-            </span>
-            <span style="font-family:Montserrat,sans-serif;font-weight:900;font-size:24px;color:#c82027;">${euros},${cents}€</span>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span class="modal-dual-pill verify">Compatibilité : À VÉRIFIER</span>
+            <span class="modal-dual-pill stock-nc">Stock Ris-Orangis : NON CONFIRMÉ</span>
+            ${p.missing ? "" : `<span style="font-family:Montserrat,sans-serif;font-weight:900;font-size:22px;color:#c82027;">${p.euros},${p.cents}€</span>`}
+            <a href="${DATA.STORE_INFO.url}" target="_blank" rel="noopener noreferrer" style="font-size:12px;font-weight:700;color:#1f1c6b;text-decoration:underline;">Vérifier sur carter-cash.com ↗</a>
           </div>
         </div>
       </div>
 
-      ${!item.inStockRis ? `
-        <div class="modal-km-verdict warn">
-          <strong>Produit préconisé indisponible au magasin Carter-Cash Ris-Orangis (91) :</strong><br/>
-          Ne prenez pas une norme incompatible ! Ce produit est disponible en stock dans les magasins Carter-Cash suivants :
-          <div class="modal-stores-list">
-            ${(item.otherStores || []).map((s) => `
-              <div class="modal-store-row">
-                <div>
-                  <strong>${s.store.name} (${s.store.dept})</strong><br/>
-                  <span style="font-size:12px;color:#555">${s.store.address} — à ~${s.store.distanceKm} km de Ris-Orangis</span>
-                </div>
-                <span class="modal-store-qty">${s.qty} en stock</span>
-              </div>
-            `).join("")}
-          </div>
-        </div>
-      ` : `
-        <div class="modal-km-verdict ideal">
-          <strong>Préconisé pour votre ${sel.brand.name} ${sel.model.name} (${sel.year})</strong> et disponible immédiatement en rayon à Carter-Cash Ris-Orangis (91130).
-        </div>
-      `}
+      <div class="modal-km-verdict compat">
+        <strong>Vérification requise pour ${sel.brand.name} ${sel.model.name} (${sel.year}) :</strong>
+        ce catalogue ne remplace pas un contrôle VIN / code moteur ni une vérification de stock en direct à Ris-Orangis (91130).
+      </div>
 
       <div class="modal-specs-grid">
         <div><strong>${item.spec1Label} :</strong> ${item.spec1Val}</div>
         <div><strong>${item.spec2Label} :</strong> ${item.spec2Val}</div>
         <div><strong>${item.spec3Label} :</strong> ${item.spec3Val}</div>
-        <div><strong>Référence magasin :</strong> ${item.ref}</div>
+        <div><strong>Référence :</strong> ${item.ref}</div>
       </div>
     `;
     els.oilModalBackdrop.classList.remove("hidden");
@@ -1240,39 +1292,33 @@
     const bracket = DATA.getBracketForKm(state.km);
     const recVisc = engine.recommendedByKm[bracket.id];
 
-    // Algorithme 3 Gammes de Prix (Premier Prix / Qualité Moyenne / Haut de Gamme) en stock Ris-Orangis
-    const eligible5L = DATA.OILS
-      .filter((o) => o.inStock && o.volumeL === 5 && isFuelCompatible(o, engine) && (!engine.fap || o.fap))
-      .map((oil) => ({ oil, evalInfo: evaluateOilForVehicle(oil, engine, state.km) }))
-      .filter((x) => x.oil.viscosity === recVisc || x.evalInfo.allowed)
-      .sort((a, b) => b.evalInfo.score - a.evalInfo.score || a.oil.price - b.oil.price);
+    // Évaluation stricte de tout le catalogue pour le strip de synthèse (CONFIRMED uniquement)
+    const allEvaluated = DATA.OILS
+      .filter((o) => isFuelCompatible(o, engine))
+      .map((oil) => ({ oil, evalInfo: evaluateOilForVehicle(oil, engine, state.km) }));
 
-    const sameVisc5L = eligible5L.filter((x) => x.oil.viscosity === recVisc);
-    const poolForTiers = sameVisc5L.length > 0 ? sameVisc5L : eligible5L;
+    const confirmedList = allEvaluated
+      .filter((x) => x.evalInfo.compatStatus === "CONFIRMED")
+      .sort((a, b) => b.evalInfo.score - a.evalInfo.score || ((a.oil.price || 999) - (b.oil.price || 999)));
 
-    const ecoPick = poolForTiers.find((x) => x.oil.tier === "eco") || poolForTiers[poolForTiers.length - 1];
-    const midPick = poolForTiers.find((x) => x.oil.tier === "mid") || poolForTiers.find((x) => x.oil.id !== ecoPick?.oil.id) || ecoPick;
-    const premPick = poolForTiers.find((x) => x.oil.tier === "premium") || poolForTiers[0];
+    const verifyList = allEvaluated.filter((x) => x.evalInfo.compatStatus === "NEEDS_VERIFICATION");
 
-    const tierCards = [
-      { key: "eco", label: "1. PREMIER PRIX (RIS)", pick: ecoPick },
-      { key: "mid", label: "2. QUALITÉ MOYENNE", pick: midPick },
-      { key: "premium", label: "3. HAUT DE GAMME", pick: premPick }
-    ].filter((t) => Boolean(t.pick));
-
-    if (tierCards.length > 0) {
+    if (confirmedList.length > 0) {
+      const topConfirmed = confirmedList.slice(0, 3);
       els.categoryNoticesBar.classList.remove("hidden");
       els.categoryNoticesBar.innerHTML = `
         <div class="tier-reco-strip">
-          ${tierCards.map((t) => {
-            const p = formatPriceParts(t.pick.oil.price);
+          ${topConfirmed.map((item) => {
+            const p = formatPriceParts(item.oil.price);
+            const tierKey = item.oil.tier || "mid";
+            const tierLabel = DATA.TIER_META[tierKey]?.badge || "HOMOLOGUÉE";
             return `
-              <button type="button" class="tier-reco-card tier-${t.key}" data-oil-id="${t.pick.oil.id}">
+              <button type="button" class="tier-reco-card tier-${tierKey}" data-oil-id="${item.oil.id}">
                 <div class="tier-reco-info">
-                  <span class="tier-reco-tag">${t.label} • ${t.pick.oil.viscosity}</span>
-                  <span class="tier-reco-name">${t.pick.oil.brand} ${t.pick.oil.canBadge} (${t.pick.oil.ref})</span>
+                  <span class="tier-reco-tag">✓ ${tierLabel} • ${item.oil.viscosity}</span>
+                  <span class="tier-reco-name">${item.oil.brand} ${item.oil.canBadge} • Stock NC</span>
                 </div>
-                <span class="tier-reco-price">${p.euros},${p.cents}€</span>
+                <span class="tier-reco-price">${p.missing ? "Prix ?" : `${p.euros},${p.cents}€`}</span>
               </button>
             `;
           }).join("")}
@@ -1282,8 +1328,14 @@
         btn.addEventListener("click", () => openOilModal(btn.dataset.oilId));
       });
     } else {
-      els.categoryNoticesBar.classList.add("hidden");
-      els.categoryNoticesBar.innerHTML = "";
+      els.categoryNoticesBar.classList.remove("hidden");
+      els.categoryNoticesBar.innerHTML = `
+        <div class="expert-notice warn">
+          <strong>Aucune huile du catalogue n'est confirmée compatible avec les exigences de ce véhicule.</strong>
+          Norme requise : <strong>${engine.oemNorm}</strong>.
+          ${verifyList.length > 0 ? `${verifyList.length} référence(s) sont classées <strong>À VÉRIFIER</strong> ci-dessous (ne pas utiliser sans vérification du manuel constructeur et de la fiche TDS).` : "Vérifiez la référence exacte avec le manuel constructeur / au comptoir Ris-Orangis."}
+        </div>
+      `;
     }
 
     // 1. Kilométrage
@@ -1322,7 +1374,7 @@
       btn.classList.toggle("active", btn.dataset.fmt === state.formatFilter);
     });
 
-    // 4. Sidebar Viscosité
+    // 4. Sidebar Viscosité (compte les produits non-rejetés + indique les homologuées)
     els.viscAllBtn.classList.toggle("active", state.selectedViscosity === "ALL");
     els.viscosityList.innerHTML = DATA.VISCOSITIES.map((visc) => {
       const matchingPool = DATA.OILS.filter((o) => {
@@ -1332,8 +1384,9 @@
         if (state.formatFilter === "5" && o.volumeL !== 5) return false;
         if (state.formatFilter === "1" && o.volumeL !== 1) return false;
         if (state.formatFilter === "fap" && !o.fap) return false;
-        if (state.onlyInStock && !o.inStock) return false;
-        return true;
+        const ev = evaluateOilForVehicle(o, engine, state.km);
+        if (state.onlyInStock) return ev.compatStatus === "CONFIRMED";
+        return ev.compatStatus !== "NOT_COMPATIBLE";
       });
       const count = matchingPool.length;
       const isRec = visc === recVisc;
@@ -1341,9 +1394,9 @@
       const isActive = state.selectedViscosity === visc;
       return `
         <button type="button" class="visc-tile ${isActive ? "active" : ""} ${isRec ? "recommended" : ""} ${!isAllowed ? "disabled-visc" : ""}" data-visc="${visc}">
-          ${isRec ? `<span class="visc-km-star">★ KM</span>` : ""}
+          ${isRec ? `<span class="visc-km-star">OEM</span>` : ""}
           <span class="visc-code">${visc}</span>
-          <span class="visc-meta">${count} réf.${engine.fap && count === 0 ? " FAP" : ""}</span>
+          <span class="visc-meta">${count} réf.</span>
         </button>
       `;
     }).join("");
@@ -1357,20 +1410,20 @@
       });
     });
 
-    // 5. Cartes produits
+    // 5. Cartes produits (compteur = homologations CONFIRMÉES)
     const items = getFilteredAndSortedOils();
-    const inStockTotal = items.filter((i) => i.oil.inStock).length;
-    els.stockCountVal.textContent = inStockTotal;
+    const confirmedCount = items.filter((i) => i.evalInfo.compatStatus === "CONFIRMED").length;
+    els.stockCountVal.textContent = confirmedCount;
     els.stockFilterBtn.classList.toggle("active-filter", state.onlyInStock);
-    els.stockBtnLabel.textContent = state.onlyInStock ? "Stock seul" : "En stock";
-    els.cardsCounter.textContent = `${items.length} produit${items.length > 1 ? "s" : ""}`;
+    els.stockBtnLabel.textContent = state.onlyInStock ? "Confirmés" : "Confirmées";
+    els.cardsCounter.textContent = `${items.length} fiche${items.length > 1 ? "s" : ""}`;
 
     if (items.length === 0) {
       els.oilCardsTrack.innerHTML = `
         <div class="empty-oils-card">
-          <h3>Aucune huile trouvée avec ces filtres</h3>
-          <p>Essayez d'afficher toutes les viscosités ou tous les formats (5L / 1L).</p>
-          <button type="button" id="resetFiltersBtn" class="btn-red-kiosk">Afficher toutes les huiles</button>
+          <h3>Aucune huile du stock n'est confirmée compatible avec les exigences de ce véhicule.</h3>
+          <p>Norme constructeur requise : <strong>${engine.oemNorm}</strong>. Essayez d'afficher toutes les viscosités ou vérifiez en magasin à Carter-Cash Ris-Orangis.</p>
+          <button type="button" id="resetFiltersBtn" class="btn-red-kiosk">Afficher toutes les fiches</button>
         </div>
       `;
       const resetBtn = document.getElementById("resetFiltersBtn");
@@ -1387,10 +1440,15 @@
     }
 
     els.oilCardsTrack.innerHTML = items.map(({ oil, evalInfo }) => {
-      const { euros, cents } = formatPriceParts(oil.price);
-      const primaryNorm = `${oil.acea} • ${oil.norms[0]}`;
+      const p = formatPriceParts(oil.price);
+      const primaryNorm = oil.officialApprovals && oil.officialApprovals.length > 0
+        ? `Homolog. : ${oil.officialApprovals[0]}`
+        : `${oil.acea || "ACEA"} (sans homolog. OEM)`;
+      const cardCls = evalInfo.compatStatus === "CONFIRMED"
+        ? "is-recommended-km"
+        : (evalInfo.compatStatus === "NEEDS_VERIFICATION" ? "is-verify-card" : "is-rejected-card");
       return `
-        <article class="oil-card ${evalInfo.status === "ideal" ? "is-recommended-km" : ""}" data-oil-id="${oil.id}">
+        <article class="oil-card ${cardCls}" data-oil-id="${oil.id}">
           ${oil.fap ? `
             <div class="fap-corner-badge">
               <span class="fap-small">COMPATIBLE</span>
@@ -1398,9 +1456,7 @@
             </div>
           ` : ""}
 
-          ${evalInfo.badgeText ? `
-            <div class="km-match-ribbon ${evalInfo.status}">${evalInfo.badgeText}</div>
-          ` : ""}
+          <div class="km-match-ribbon ${evalInfo.status}">${evalInfo.badgeText}</div>
 
           <div class="oil-visual-wrap">${renderOilCanSvg(oil)}</div>
           <h2 class="oil-title">${oil.title}</h2>
@@ -1411,26 +1467,26 @@
           </div>
 
           <div class="oil-specs-list">
-            <div class="spec-row"><strong>Norme :</strong> ${primaryNorm}</div>
+            <div class="spec-row"><strong>${primaryNorm}</strong></div>
             <div class="spec-row">
               <strong>Viscosité :</strong> <span class="spec-visc-pill">${oil.viscosity}</span>
               ${oil.tier && DATA.TIER_META[oil.tier] ? `<span class="card-tier-pill ${oil.tier}">${DATA.TIER_META[oil.tier].badge}</span>` : ""}
             </div>
-            <div class="spec-row"><strong>Motorisation :</strong> ${oil.motorisation}</div>
-            <div class="spec-row"><strong>Kilométrage :</strong> ${oil.mileageLabel}</div>
+            <div class="spec-row"><strong>ACEA/API :</strong> ${oil.acea || "—"}${oil.api ? ` • ${oil.api}` : ""}</div>
+            <div class="spec-row"><strong>Statut :</strong> ${evalInfo.compatStatus === "CONFIRMED" ? "Compatible confirmé (TDS)" : (evalInfo.compatStatus === "NEEDS_VERIFICATION" ? "À vérifier (manuel/TDS)" : "Non compatible")}</div>
           </div>
 
           <div class="oil-qr-wrap">${renderQrSvg(oil.ref)}</div>
 
           <div class="oil-card-footer">
-            <div class="stock-ref-box ${oil.inStock ? "" : "out-of-stock"}">
-              <span class="stock-status-txt">${oil.inStock ? "EN STOCK" : "INDISPONIBLE"}</span>
-              <span class="ref-label-txt">Référence en rayon :</span>
+            <div class="stock-ref-box stock-unconfirmed">
+              <span class="stock-status-txt">STOCK NON CONFIRMÉ</span>
+              <span class="ref-label-txt">${oil.photoVerified ? "Réf. photo borne M.066 :" : "Ris-Orangis (91) :"}</span>
               <span class="ref-code-pill">${oil.ref}</span>
             </div>
             <div class="price-box">
-              <div class="price-red">
-                <span class="price-euros">${euros}</span><span class="price-cents">,${cents}€</span>
+              <div class="price-red ${p.missing ? "price-missing" : ""}">
+                ${p.missing ? `<span>À vérifier</span>` : `<span class="price-euros">${p.euros}</span><span class="price-cents">,${p.cents}€</span>`}
               </div>
             </div>
           </div>
@@ -1474,55 +1530,50 @@
 
     const { brand, model, engine } = sel;
     const evalInfo = evaluateOilForVehicle(oil, engine, state.km);
-    const { euros, cents } = formatPriceParts(oil.price);
-    const cansNeeded = Math.ceil(engine.capacityL / oil.volumeL);
+    const p = formatPriceParts(oil.price);
+    const cansNeeded = engine.capacityL > 0 ? Math.ceil(engine.capacityL / oil.volumeL) : 0;
 
     let verdictClass = "compat";
-    let verdictText = `Cette huile ${oil.viscosity} est utilisable sur votre ${brand.name} ${model.name} (${engine.label}), pensez à vérifier la norme constructeur ${engine.oemNorm}.`;
-    if (evalInfo.fapBlocked) {
-      verdictClass = "warn";
-      verdictText = `ATTENTION : Votre moteur est équipé d'un FAP (Dépollution : OUI). Cette huile n'est pas certifiée Low SAPS / FAP. Préférez une huile ${evalInfo.recVisc} portant la mention COMPATIBLE FAP.`;
-    } else if (evalInfo.status === "ideal" && evalInfo.normMatch && evalInfo.withinKmRange) {
-      verdictClass = "ideal";
-      verdictText = `EXCELLENT CHOIX à ${formatKm(state.km)} : La viscosité ${oil.viscosity} et la norme constructeur (${engine.oemNorm}) correspondent exactement à votre ${brand.name} ${model.name}.`;
-    } else if (evalInfo.status === "ideal") {
-      verdictClass = "compat";
-      verdictText = `Bonne viscosité (${oil.viscosity}) pour ${formatKm(state.km)}, vérifiez la norme constructeur exacte (${engine.oemNorm}) sur le bidon.`;
-    } else if (!evalInfo.allowed) {
-      verdictClass = "warn";
-      verdictText = `Viscosité ${oil.viscosity} hors préconisation standard pour ce moteur. La viscosité recommandée à ${formatKm(state.km)} est ${evalInfo.recVisc}.`;
-    }
+    if (evalInfo.compatStatus === "CONFIRMED") verdictClass = "ideal";
+    else if (evalInfo.compatStatus === "NOT_COMPATIBLE") verdictClass = "warn";
 
-    els.oilModalTitle.textContent = `${oil.brand} ${oil.viscosity} — Réf. rayon ${oil.ref}`;
+    const statusBadgeClass = evalInfo.compatStatus === "CONFIRMED"
+      ? "confirmed"
+      : (evalInfo.compatStatus === "NEEDS_VERIFICATION" ? "verify" : "not-compat");
+
+    els.oilModalTitle.textContent = `${oil.brand} ${oil.canBadge} ${oil.viscosity}`;
     els.oilModalBody.innerHTML = `
       <div class="modal-oil-top">
         <div style="display:flex;justify-content:center">${renderOilCanSvg(oil)}</div>
         <div>
           <h3 style="font-family:Montserrat,sans-serif;font-size:17px;font-weight:900;margin-bottom:6px;">${oil.title}</h3>
           <p style="font-size:13.5px;color:#3d414a;line-height:1.4;margin-bottom:10px;">${oil.summary}</p>
-          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-            <span style="background:${oil.inStock ? '#72a024' : '#7b7f87'};color:#fff;font-family:Montserrat,sans-serif;font-weight:800;font-size:12px;padding:4px 10px;border-radius:5px;">
-              ${oil.inStock ? `EN STOCK — Ris-Orangis (91) • ${oil.stockQty} bidons` : "INDISPONIBLE"}
-            </span>
-            <span style="font-family:Montserrat,sans-serif;font-weight:900;font-size:24px;color:#c82027;">${euros},${cents}€</span>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span class="modal-dual-pill ${statusBadgeClass}">Compatibilité : ${evalInfo.compatStatus === "CONFIRMED" ? "CONFIRMÉE" : (evalInfo.compatStatus === "NEEDS_VERIFICATION" ? "À VÉRIFIER" : "NON COMPATIBLE")}</span>
+            <span class="modal-dual-pill stock-nc">Stock Ris-Orangis : NON CONFIRMÉ</span>
+            ${p.missing ? "" : `<span style="font-family:Montserrat,sans-serif;font-weight:900;font-size:22px;color:#c82027;">${p.euros},${p.cents}€</span>`}
             <a href="${DATA.STORE_INFO.url}" target="_blank" rel="noopener noreferrer" style="font-size:12px;font-weight:700;color:#1f1c6b;text-decoration:underline;">Vérifier stock en direct ↗</a>
           </div>
         </div>
       </div>
 
       <div class="modal-km-verdict ${verdictClass}">
-        <strong>Avis Kilométrage (${formatKm(state.km)}) :</strong> ${verdictText}
+        <strong>Verdict technique (${brand.name} ${model.name} • ${formatKm(state.km)}) :</strong> ${evalInfo.reason}
       </div>
 
       <div class="modal-specs-grid">
         <div><strong>Viscosité SAE :</strong> ${oil.viscosity}</div>
-        <div><strong>Classification ACEA :</strong> ${oil.acea}</div>
-        <div><strong>Compatible FAP :</strong> ${oil.fap ? "OUI (Low SAPS)" : "NON"}</div>
+        <div><strong>ACEA / API :</strong> ${oil.acea || "—"}${oil.api ? ` • ${oil.api}` : ""}</div>
+        <div><strong>Homologations officielles (TDS) :</strong> ${(oil.officialApprovals || []).length > 0 ? oil.officialApprovals.join(", ") : "Aucune listée"}</div>
+        <div><strong>Satisfait aux exigences (non formel) :</strong> ${(oil.meetsSpecs || []).length > 0 ? oil.meetsSpecs.join(", ") : "—"}</div>
+        <div><strong>Compatible FAP :</strong> ${oil.fap ? "OUI (Low-SAPS)" : "NON"}</div>
         <div><strong>Contenance bidon :</strong> ${oil.volumeL} litre${oil.volumeL > 1 ? "s" : ""}</div>
-        <div><strong>Normes constructeurs :</strong> ${oil.norms.join(", ")}</div>
-        <div><strong>Plage kilométrique :</strong> ${oil.mileageLabel}</div>
-        <div><strong>Capacité carter véhicule :</strong> ${engine.capacityL.toString().replace(".", ",")} L</div>
-        <div><strong>Quantité conseillée :</strong> ${cansNeeded} bidon${cansNeeded > 1 ? "s" : ""} (${cansNeeded * oil.volumeL} L)</div>
+        <div><strong>Capacité carter (indicative) :</strong> ${engine.capacityL > 0 ? `${engine.capacityL.toString().replace(".", ",")} L (~${cansNeeded} bidon${cansNeeded > 1 ? "s" : ""})` : "À vérifier notice"}</div>
+        <div><strong>Référence magasin :</strong> ${oil.ref}</div>
+      </div>
+
+      <div class="tds-source-line">
+        <strong>Source de la fiche :</strong> ${oil.evidenceSource || "TDS fabricant"}
       </div>
     `;
 
