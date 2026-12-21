@@ -721,12 +721,19 @@
       eng.adviceByKm.high = "Moteur 150 000 – 200 000 km AVEC FAP : huile 5W30 C2/C3 (ou 5W40 C3) compatible FAP obligatoire pour ne pas colmater le filtre.";
       eng.adviceByKm.vhigh = "Plus de 200 000 km AVEC FAP : restez impérativement sur une huile Low SAPS compatible FAP (jamais de 10W40).";
     } else if (!hasFap && baseEngine.fap) {
-      // L'utilisateur indique SANS FAP -> 5W40 100% synthèse recommandée au-delà de 150 000 / 200 000 km!
-      if (!eng.allowedViscosities.includes("5W40")) eng.allowedViscosities.push("5W40");
-      eng.recommendedByKm.high = "5W40";
-      eng.recommendedByKm.vhigh = "5W40";
-      eng.adviceByKm.high = "Moteur 150 000 – 200 000 km SANS FAP : passez en 5W40 100% synthèse pour renforcer le film d'huile à chaud.";
-      eng.adviceByKm.vhigh = "Plus de 200 000 km SANS FAP : préconisation atelier 5W40 100% synthèse (protège turbo et poussoirs à froid tout en limitant la conso d'huile à chaud).";
+      // L'utilisateur indique SANS FAP : ne bascule vers 5W40 (>150k / >200k) que si le moteur le tolère vraiment
+      // (PureTech courroie humide, 1.5 BlueHDi, VAG 504/507, Renault RN0720/RN17, Hybrides Toyota/Kia/Hyundai restent en 0W20/5W30!)
+      const strictNorm = /(FPW9\.55535|B71\s*2312|RN0720|RN17|504\.00|507\.00|508\.00|509\.00|948-B|950-A|GF-6A|HYBRIDE)/i.test(baseEngine.oemNorm + " " + baseEngine.label);
+      if (!strictNorm) {
+        if (!eng.allowedViscosities.includes("5W40")) eng.allowedViscosities.push("5W40");
+        eng.recommendedByKm.high = "5W40";
+        eng.recommendedByKm.vhigh = "5W40";
+        eng.adviceByKm.high = "Moteur 150 000 – 200 000 km SANS FAP : passez en 5W40 100% synthèse pour renforcer le film d'huile à chaud.";
+        eng.adviceByKm.vhigh = "Plus de 200 000 km SANS FAP : préconisation atelier 5W40 100% synthèse (protège turbo et poussoirs à froid tout en limitant la conso d'huile à chaud).";
+      } else {
+        eng.adviceByKm.high = `Norme constructeur stricte (${baseEngine.oemNorm}) : conservez impérativement ${eng.recommendedByKm.high} même sans FAP.`;
+        eng.adviceByKm.vhigh = `Norme constructeur stricte (${baseEngine.oemNorm}) : conservez impérativement ${eng.recommendedByKm.vhigh} même à plus de 200 000 km.`;
+      }
     }
 
     return eng;
