@@ -85,7 +85,7 @@ window.CARTER_VEHICLES_DB = (function () {
         low: "Essence PSA sans FAP : 5W40 100% synthèse recommandée.",
         mid: "5W40 100% synthèse pour une propreté moteur optimale.",
         high: "150 000 – 200 000 km : 5W40 100% synthèse (ou 10W40 si moteur avant 2003).",
-        vhigh: "Plus de 200 000 km : 5W40 100% synthèse recommandée en atelier (meilleure protection à froid que 10W40/15W40)."
+        vhigh: "Plus de 200 000 km : 5W40 100% synthèse recommandée en atelier (meilleure protection à froid que 10W40)."
       }
     },
     RN_DCI_FAP: {
@@ -109,7 +109,7 @@ window.CARTER_VEHICLES_DB = (function () {
         low: "dCi sans FAP : 5W40 RN0710 idéale pour les coussinets de bielles et le turbo.",
         mid: "Conservez la 5W40 100% synthèse norme RN0710.",
         high: "150 000 – 200 000 km : 5W40 RN0710 recommandée.",
-        vhigh: "Plus de 200 000 km sans FAP : 5W40 RN0710 100% synthèse (évitez 10W40/15W40 qui lubrifient moins vite le turbo à froid)."
+        vhigh: "Plus de 200 000 km sans FAP : 5W40 RN0710 100% synthèse (évitez 10W40 qui lubrifie moins vite le turbo à froid)."
       }
     },
     RN_TCE_FAP: {

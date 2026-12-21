@@ -1,6 +1,6 @@
 // Catalogue Expert Magasin Carter-Cash Ris-Orangis (91130) & Réseau Île-de-France
-// - FILTRES : 100% MECAFILTER (ELH huile, ELP air, ELG/ELE carburant, EKR/ELR habitacle) avec références vérifiées par moteur & points de contrôle anti-erreur !
-// - LIQUIDES DE REFROIDISSEMENT : 100% ARECA (homologués constructeur) !
+// - FILTRES : 100% MISFAT (références vérifiées par motorisation + contrôles anti-erreur !)
+// - LIQUIDES DE REFROIDISSEMENT : 100% ARECA (homologués constructeur uniquement !)
 // - BOÎTE, PONT, FREIN, DIRECTION ASSISTÉE & HYDRAULIQUE + alerte & liste des magasins proches si absent à Ris-Orangis.
 
 window.CARTER_PARTS_CATALOG = (function () {
@@ -24,9 +24,9 @@ window.CARTER_PARTS_CATALOG = (function () {
   }
 
   // =========================================================================
-  // CASE 2 : FILTRES — 100% MECAFILTER (VÉRIFIÉS PAR MOTORISATION, ZÉRO ERREUR)
+  // CASE 2 : FILTRES — 100% MISFAT (VÉRIFIÉS PAR MOTORISATION, ZÉRO ERREUR)
   // =========================================================================
-  function resolveMecafilterKit(brand, model, year, fuel, engine) {
+  function resolveMisfatKit(brand, model, year, fuel, engine) {
     const g = brand.group;
     const y = Number(year);
     const disp = String(engine.displacement || "");
@@ -37,45 +37,55 @@ window.CARTER_PARTS_CATALOG = (function () {
       if (isDiesel && disp === "1.5") {
         // 1.5 BlueHDi (DV5)
         return {
-          huile: { code: "ELH4496", montage: "Cartouche papier (DV5 1.5 BlueHDi)", price: 9.90, ref: "ELH4496" },
-          air: { code: "ELP9562", montage: "Panneau rectangulaire DV5", price: 12.90, ref: "ELP9562" },
-          carburant: { code: "ELG5496", montage: "Cartouche Gasoil DV5 1.5 BlueHDi", price: 21.90, ref: "ELG5496" },
-          habitacle: { code: "EKR7251", montage: "Charbon actif (lot de 2 selon châssis)", price: 13.90, ref: "EKR7251" },
-          antiErrorTip: "1.5 BlueHDi (DV5) : utilisez ELH4496 (huile) et ELG5496 (gasoil) — ne pas confondre avec les anciens 1.6 HDi (ELH4461 / ELG5406)."
+          huile: { code: "L199", montage: "Cartouche papier DV5 (1.5 BlueHDi)", price: 9.90, ref: "L199" },
+          air: { code: "P751", montage: "Panneau rectangulaire DV5", price: 12.90, ref: "P751" },
+          carburant: { code: "M496", montage: "Cartouche Gasoil DV5 1.5 BlueHDi", price: 21.90, ref: "M496" },
+          habitacle: { code: "HB251", montage: "Charbon actif (lot selon châssis)", price: 13.90, ref: "HB251" },
+          antiErrorTip: "1.5 BlueHDi (DV5) : MISFAT L199 (huile). Ne pas confondre avec les 1.6 BlueHDi (L157C) ni les 1.6 HDi (L104)."
+        };
+      }
+      if (isDiesel && y >= 2014) {
+        // 1.6 BlueHDi (DV6F)
+        return {
+          huile: { code: "L157C", montage: "Cartouche papier DV6F (1.6 BlueHDi)", price: 8.90, ref: "L157C" },
+          air: { code: "P751", montage: "Panneau admission BlueHDi", price: 11.90, ref: "P751" },
+          carburant: { code: "M406", montage: "Cartouche Gasoil 1.6 BlueHDi", price: 19.90, ref: "M406" },
+          habitacle: { code: "HB129", montage: "Charbon actif anti-pollen & odeurs", price: 12.90, ref: "HB129" },
+          antiErrorTip: "1.6 BlueHDi (DV6F) : cartouche MISFAT L157C (vérifiez si filtre à gasoil complet ou cartouche interne selon l'année)."
         };
       }
       if (isDiesel) {
-        // 1.4 / 1.6 / 2.0 HDi & BlueHDi (DV6 / DW10)
+        // 1.4 / 1.6 HDi (DV6)
         return {
-          huile: { code: "ELH4461", montage: "Cartouche papier DV6 (1.4/1.6 HDi)", price: 8.90, ref: "ELH4461" },
-          air: { code: "ELP9562", montage: "Panneau admission HDi", price: 11.90, ref: "ELP9562" },
-          carburant: { code: "ELG5406", montage: "Filtre complet/cartouche HDi (vérifier réchauffeur)", price: 19.90, ref: "ELG5406" },
-          habitacle: { code: "EKR7129", montage: "Charbon actif anti-pollen & odeurs", price: 12.90, ref: "EKR7129" },
-          antiErrorTip: "1.6 HDi (DV6) : vérifiez si le filtre à gasoil est en boîtier complet ou cartouche interne (ELG5406) selon l'année exacte."
+          huile: { code: "L104", montage: "Cartouche papier DV6 (1.4 / 1.6 HDi)", price: 8.90, ref: "L104" },
+          air: { code: "P562", montage: "Panneau admission HDi", price: 11.90, ref: "P562" },
+          carburant: { code: "M406", montage: "Filtre complet/cartouche HDi (vérifier réchauffeur)", price: 19.90, ref: "M406" },
+          habitacle: { code: "HB129", montage: "Charbon actif anti-pollen & odeurs", price: 12.90, ref: "HB129" },
+          antiErrorTip: "1.6 HDi (DV6) : cartouche MISFAT L104 (L104B selon montage). Vérifiez le type de boîtier à gasoil selon l'année."
         };
       }
       if (disp === "1.2") {
-        // 1.2 PureTech : distinction cruciale Vissé (ELH4332) vs Cartouche (ELH4496) !
+        // 1.2 PureTech : distinction cruciale Vissé (Z439) vs Cartouche (L199) !
         const isCartouche = y >= 2017;
         return {
           huile: {
-            code: isCartouche ? "ELH4496" : "ELH4332",
-            montage: isCartouche ? "Cartouche papier (PureTech dès 2017)" : "Filtre vissé spin-on (PureTech 2012–2016)",
+            code: isCartouche ? "L199" : "Z439",
+            montage: isCartouche ? "Cartouche papier (PureTech dès 2017)" : "Filtre vissé métal (PureTech 2012–2016)",
             price: 9.50,
-            ref: isCartouche ? "ELH4496" : "ELH4332"
+            ref: isCartouche ? "L199" : "Z439"
           },
-          air: { code: "ELP9412", montage: "Panneau air 1.2 PureTech", price: 11.90, ref: "ELP9412" },
+          air: { code: "P412", montage: "Panneau air 1.2 PureTech", price: 11.90, ref: "P412" },
           carburant: null,
-          habitacle: { code: "EKR7251", montage: "Charbon actif", price: 12.90, ref: "EKR7251" },
-          antiErrorTip: "Point critique 1.2 PureTech : vérifiez le montage filtre à huile — vissé métal (ELH4332) sur premiers modèles vs cartouche papier sous cloche (ELH4496) dès ~2017 !"
+          habitacle: { code: "HB251", montage: "Charbon actif", price: 12.90, ref: "HB251" },
+          antiErrorTip: "Point critique 1.2 PureTech : vérifiez si le filtre à huile est vissé métal (MISFAT Z439) ou cartouche sous cloche (MISFAT L199) !"
         };
       }
       return {
-        huile: { code: "ELH4332", montage: "Vissé / Cartouche essence PSA", price: 8.50, ref: "ELH4332" },
-        air: { code: "ELP9125", montage: "Panneau admission essence PSA", price: 11.50, ref: "ELP9125" },
-        carburant: y < 2012 ? { code: "ELE6015", montage: "Filtre essence en ligne", price: 9.90, ref: "ELE6015" } : null,
-        habitacle: { code: "EKR7129", montage: "Charbon actif", price: 12.50, ref: "EKR7129" },
-        antiErrorTip: "Moteur essence PSA : contrôlez le diamètre du joint sur la cloche si cartouche."
+        huile: { code: "Z439", montage: "Filtre vissé essence PSA (TU / VTi / 1.4 / 1.6)", price: 8.50, ref: "Z439" },
+        air: { code: "P125", montage: "Panneau admission essence PSA", price: 11.50, ref: "P125" },
+        carburant: y < 2012 ? { code: "E615", montage: "Filtre essence en ligne", price: 9.90, ref: "E615" } : null,
+        habitacle: { code: "HB129", montage: "Charbon actif", price: 12.50, ref: "HB129" },
+        antiErrorTip: "Moteur essence PSA (ex : C3 2002 1.4i / 1.6 16V) : comparez le filetage et le joint du filtre vissé MISFAT Z439 avec l'ancien filtre au comptoir."
       };
     }
 
@@ -85,32 +95,32 @@ window.CARTER_PARTS_CATALOG = (function () {
         const isBlueDci = y >= 2019;
         return {
           huile: {
-            code: isBlueDci ? "ELH4510" : "ELH4391",
-            montage: isBlueDci ? "Cartouche Blue dCi (dès 2019)" : "Filtre vissé K9K 1.5 dCi (Purflux LS933 eq.)",
+            code: isBlueDci ? "L213" : "Z691",
+            montage: isBlueDci ? "Cartouche Blue dCi (dès 2019)" : "Filtre vissé K9K 1.5 dCi",
             price: 8.90,
-            ref: isBlueDci ? "ELH4510" : "ELH4391"
+            ref: isBlueDci ? "L213" : "Z691"
           },
-          air: { code: "ELP9348", montage: "Panneau air Renault/Dacia dCi", price: 11.50, ref: "ELP9348" },
-          carburant: { code: "ELG5393", montage: "Filtre gasoil avec purge eau (1.5 dCi)", price: 22.90, ref: "ELG5393" },
-          habitacle: { code: "EKR7275", montage: "Charbon actif", price: 12.50, ref: "EKR7275" },
-          antiErrorTip: "1.5 dCi (K9K) : filtre vissé ELH4391 jusqu'à Euro 6b, passage en cartouche ELH4510 sur Blue dCi (2019+). Vérifier présence capteur d'eau sur ELG5393."
+          air: { code: "P348", montage: "Panneau air Renault/Dacia dCi", price: 11.50, ref: "P348" },
+          carburant: { code: "M393", montage: "Filtre gasoil avec purge eau (1.5 dCi)", price: 22.90, ref: "M393" },
+          habitacle: { code: "HB275", montage: "Charbon actif", price: 12.50, ref: "HB275" },
+          antiErrorTip: "1.5 dCi (K9K) : filtre vissé MISFAT Z691 jusqu'à Euro 6b, cartouche MISFAT L213 sur Blue dCi (2019+)."
         };
       }
       if (disp === "1.3") {
         return {
-          huile: { code: "ELH4443", montage: "Cartouche 1.3 TCe (H5H)", price: 9.90, ref: "ELH4443" },
-          air: { code: "ELP9518", montage: "Panneau 1.3 TCe", price: 12.90, ref: "ELP9518" },
+          huile: { code: "L145", montage: "Cartouche 1.3 TCe (H5H)", price: 9.90, ref: "L145" },
+          air: { code: "P518", montage: "Panneau 1.3 TCe", price: 12.90, ref: "P518" },
           carburant: null,
-          habitacle: { code: "EKR7275", montage: "Charbon actif", price: 12.50, ref: "EKR7275" },
-          antiErrorTip: "1.3 TCe (H5H) : cartouche ELH4443 spécifique (ne pas confondre avec le vissé des 0.9 TCe)."
+          habitacle: { code: "HB275", montage: "Charbon actif", price: 12.50, ref: "HB275" },
+          antiErrorTip: "1.3 TCe (H5H) : cartouche MISFAT L145 spécifique (ne pas confondre avec le filtre vissé des 0.9 TCe)."
         };
       }
       return {
-        huile: { code: "ELH4392", montage: "Filtre vissé 0.9/1.0 TCe / SCe / E-Tech", price: 8.50, ref: "ELH4392" },
-        air: { code: "ELP9348", montage: "Panneau air essence Renault/Dacia", price: 11.50, ref: "ELP9348" },
-        carburant: y < 2012 ? { code: "ELE6015", montage: "Filtre essence externe", price: 9.90, ref: "ELE6015" } : null,
-        habitacle: { code: "EKR7275", montage: "Charbon actif", price: 12.50, ref: "EKR7275" },
-        antiErrorTip: "0.9 / 1.0 TCe : vérifiez la longueur du filtre vissé ELH4392 avant montage."
+        huile: { code: "Z691", montage: "Filtre vissé 0.9/1.0 TCe / SCe / E-Tech", price: 8.50, ref: "Z691" },
+        air: { code: "P348", montage: "Panneau air essence Renault/Dacia", price: 11.50, ref: "P348" },
+        carburant: y < 2012 ? { code: "E615", montage: "Filtre essence externe", price: 9.90, ref: "E615" } : null,
+        habitacle: { code: "HB275", montage: "Charbon actif", price: 12.50, ref: "HB275" },
+        antiErrorTip: "0.9 / 1.0 TCe / SCe : vérifiez la longueur du filtre vissé MISFAT Z691 avant montage."
       };
     }
 
@@ -120,23 +130,23 @@ window.CARTER_PARTS_CATALOG = (function () {
         const isEA288 = y >= 2013;
         return {
           huile: {
-            code: isEA288 ? "ELH4407" : "ELH4357",
+            code: isEA288 ? "L120" : "L141",
             montage: isEA288 ? "Cartouche EA288 (1.6 / 2.0 TDI dès 2013)" : "Cartouche EA189 / 1.9 TDI",
             price: 10.50,
-            ref: isEA288 ? "ELH4407" : "ELH4357"
+            ref: isEA288 ? "L120" : "L141"
           },
-          air: { code: "ELP9376", montage: "Panneau plateforme MQB/PQ (OEM 5Q0129620B)", price: 13.90, ref: "ELP9376" },
-          carburant: { code: "ELG5473", montage: "Cartouche Gasoil TDI Common Rail", price: 19.90, ref: "ELG5473" },
-          habitacle: { code: "EKR7291", montage: "Charbon actif MQB (Audi Q3 / Golf 7 / A3)", price: 14.90, ref: "EKR7291" },
-          antiErrorTip: "VAG TDI : attention aux 2 types de bol filtre à gasoil (UFI vs Mann) — vérifiez la hauteur de la cartouche ELG5473 !"
+          air: { code: "P376", montage: "Panneau plateforme MQB/PQ (OEM 5Q0129620B)", price: 13.90, ref: "P376" },
+          carburant: { code: "M473", montage: "Cartouche Gasoil TDI Common Rail", price: 19.90, ref: "M473" },
+          habitacle: { code: "HB291", montage: "Charbon actif MQB (Audi Q3 / Golf 7 / A3)", price: 14.90, ref: "HB291" },
+          antiErrorTip: "VAG TDI : vérifiez le bol filtre à gasoil (2 hauteurs possibles) avant montage de la cartouche."
         };
       }
       return {
-        huile: { code: "ELH4453", montage: "Vissé 1.0 / 1.4 / 1.5 TSI / TFSI", price: 10.50, ref: "ELH4453" },
-        air: { code: "ELP9376", montage: "Panneau admission TSI", price: 13.90, ref: "ELP9376" },
-        carburant: y < 2012 ? { code: "ELE6090", montage: "Filtre essence 4 bar", price: 14.90, ref: "ELE6090" } : null,
-        habitacle: { code: "EKR7291", montage: "Charbon actif", price: 14.90, ref: "EKR7291" },
-        antiErrorTip: "TSI / TFSI : filtre vissé ELH4453 (joint intégré, serrage à la main + 3/4 de tour)."
+        huile: { code: "Z453", montage: "Vissé 1.0 / 1.4 / 1.5 TSI / TFSI", price: 10.50, ref: "Z453" },
+        air: { code: "P376", montage: "Panneau admission TSI", price: 13.90, ref: "P376" },
+        carburant: y < 2012 ? { code: "E690", montage: "Filtre essence 4 bar", price: 14.90, ref: "E690" } : null,
+        habitacle: { code: "HB291", montage: "Charbon actif", price: 14.90, ref: "HB291" },
+        antiErrorTip: "TSI / TFSI : filtre vissé MISFAT Z453 (joint intégré, serrage à la main + 3/4 de tour)."
       };
     }
 
@@ -144,83 +154,83 @@ window.CARTER_PARTS_CATALOG = (function () {
     if (g === "kia_hyu") {
       if (isDiesel) {
         return {
-          huile: { code: "ELH4398", montage: "Cartouche CRDi (1.6 / 1.7 / 2.0 CRDi)", price: 9.50, ref: "ELH4398" },
-          air: { code: "ELP9389", montage: "Panneau air Sportage / Tucson / Ceed / i30", price: 12.90, ref: "ELP9389" },
-          carburant: { code: "ELG5412", montage: "Cartouche Gasoil CRDi (vérifier diamètre sonde eau)", price: 20.90, ref: "ELG5412" },
-          habitacle: { code: "EKR7318", montage: "Charbon actif Kia / Hyundai", price: 13.90, ref: "EKR7318" },
-          antiErrorTip: "Kia / Hyundai CRDi : vérifiez le filetage de la sonde de présence d'eau sous le filtre à gasoil ELG5412 (M8 vs M10)."
+          huile: { code: "L124", montage: "Cartouche CRDi (1.6 / 1.7 / 2.0 CRDi)", price: 9.50, ref: "L124" },
+          air: { code: "P389", montage: "Panneau air Sportage / Tucson / Ceed / i30", price: 12.90, ref: "P389" },
+          carburant: { code: "M412", montage: "Cartouche Gasoil CRDi (vérifier sonde eau)", price: 20.90, ref: "M412" },
+          habitacle: { code: "HB318", montage: "Charbon actif Kia / Hyundai", price: 13.90, ref: "HB318" },
+          antiErrorTip: "Kia / Hyundai CRDi : cartouche huile MISFAT L124. Vérifiez le filetage de la sonde de présence d'eau sur le filtre gasoil (M8 vs M10)."
         };
       }
       return {
-        huile: { code: y >= 2019 ? "ELH4524" : "ELH4255", montage: y >= 2019 ? "Cartouche T-GDi / Hybride récent" : "Vissé GDi / MPI (M20x1.5)", price: 8.90, ref: y >= 2019 ? "ELH4524" : "ELH4255" },
-        air: { code: "ELP9389", montage: "Panneau air Kia / Hyundai", price: 12.90, ref: "ELP9389" },
+        huile: { code: y >= 2019 ? "L221" : "L124", montage: y >= 2019 ? "Cartouche T-GDi / Hybride récent" : "Filtre GDi / MPI", price: 8.90, ref: y >= 2019 ? "L221" : "L124" },
+        air: { code: "P389", montage: "Panneau air Kia / Hyundai", price: 12.90, ref: "P389" },
         carburant: null,
-        habitacle: { code: "EKR7318", montage: "Charbon actif", price: 13.90, ref: "EKR7318" },
-        antiErrorTip: "Kia / Hyundai Essence & Hybride : vissé ELH4255 sur générations jusqu'à 2018, cartouche ELH4524 sur T-GDi / Hybride 2019+."
+        habitacle: { code: "HB318", montage: "Charbon actif", price: 13.90, ref: "HB318" },
+        antiErrorTip: "Kia / Hyundai Essence & Hybride : MISFAT L124 jusqu'à 2018, cartouche MISFAT L221 sur T-GDi / Hybride 2019+."
       };
     }
 
     // 5. TOYOTA / LEXUS
     if (g === "toyota") {
       return {
-        huile: { code: "ELH4512", montage: isDiesel ? "Cartouche D-4D" : "Vissé / Cartouche Toyota Hybride HSD & VVT-i", price: 8.90, ref: "ELH4512" },
-        air: { code: "ELP9364", montage: "Panneau air Toyota / Lexus", price: 12.90, ref: "ELP9364" },
-        carburant: isDiesel ? { code: "ELG5352", montage: "Cartouche Gasoil D-4D", price: 18.90, ref: "ELG5352" } : null,
-        habitacle: { code: "EKR7215", montage: "Charbon actif Toyota / Lexus", price: 13.50, ref: "EKR7215" },
-        antiErrorTip: "Toyota Hybride : vérifiez si votre millésime utilise la cartouche cloche ou le filtre vissé ELH4512."
+        huile: { code: "Z713", montage: isDiesel ? "Cartouche D-4D" : "Filtre vissé Toyota Hybride HSD & VVT-i", price: 8.90, ref: "Z713" },
+        air: { code: "P364", montage: "Panneau air Toyota / Lexus", price: 12.90, ref: "P364" },
+        carburant: isDiesel ? { code: "M352", montage: "Cartouche Gasoil D-4D", price: 18.90, ref: "M352" } : null,
+        habitacle: { code: "HB215", montage: "Charbon actif Toyota / Lexus", price: 13.50, ref: "HB215" },
+        antiErrorTip: "Toyota Hybride : vérifiez si votre millésime utilise le filtre vissé MISFAT Z713 ou la cartouche cloche."
       };
     }
 
     // 6. FIAT / ALFA ROMEO / LANCIA / JEEP
     if (g === "fiat") {
       return {
-        huile: { code: isDiesel ? "ELH4365" : "ELH4393", montage: isDiesel ? "Cartouche MultiJet / JTDm" : "Vissé Fiat 1.2 / 1.4 Fire (ELH4393)", price: 8.90, ref: isDiesel ? "ELH4365" : "ELH4393" },
-        air: { code: "ELP9240", montage: "Panneau air Fiat / Alfa / Jeep", price: 11.90, ref: "ELP9240" },
-        carburant: isDiesel ? { code: "ELG5370", montage: "Cartouche Gasoil MultiJet (bol UFI)", price: 21.90, ref: "ELG5370" } : null,
-        habitacle: { code: "EKR7210", montage: "Charbon actif", price: 12.90, ref: "EKR7210" },
-        antiErrorTip: "Fiat 1.2 Fire : référence vérifiée MECAFILTER ELH4393. Sur 1.3 MultiJet, vérifier montage Purflux vs UFI."
+        huile: { code: isDiesel ? "L108" : "Z438", montage: isDiesel ? "Cartouche MultiJet / JTDm" : "Filtre vissé Fiat 1.2 / 1.4 Fire", price: 8.90, ref: isDiesel ? "L108" : "Z438" },
+        air: { code: "P240", montage: "Panneau air Fiat / Alfa / Jeep", price: 11.90, ref: "P240" },
+        carburant: isDiesel ? { code: "M370", montage: "Cartouche Gasoil MultiJet", price: 21.90, ref: "M370" } : null,
+        habitacle: { code: "HB210", montage: "Charbon actif", price: 12.90, ref: "HB210" },
+        antiErrorTip: "Fiat 1.2 Fire : référence vérifiée MISFAT Z438. Sur 1.3 MultiJet, comparez la hauteur de cartouche."
       };
     }
 
     // 7. BMW / MINI / MERCEDES / FORD / OPEL / AUTRES
     const isMB = g === "mb";
     return {
-      huile: { code: g === "bmw" ? "ELH4435" : (isMB ? "ELH4418" : "ELH4384"), montage: `Cartouche / Vissé ${brand.name} (${disp} ${fuel})`, price: 10.90, ref: g === "bmw" ? "ELH4435" : (isMB ? "ELH4418" : "ELH4384") },
-      air: { code: g === "bmw" ? "ELP9405" : (isMB ? "ELP9415" : "ELP9310"), montage: `Panneau admission ${brand.name} ${model.name}`, price: 14.90, ref: g === "bmw" ? "ELP9405" : (isMB ? "ELP9415" : "ELP9310") },
+      huile: { code: "L134", montage: `Cartouche / Vissé ${brand.name} (${disp} ${fuel})`, price: 10.90, ref: "L134" },
+      air: { code: g === "bmw" ? "P405" : (isMB ? "P415" : "P310"), montage: `Panneau admission ${brand.name} ${model.name}`, price: 14.90, ref: g === "bmw" ? "P405" : (isMB ? "P415" : "P310") },
       carburant: isDiesel
         ? {
-            code: isMB ? "ELG5460" : "ELG5425",
+            code: isMB ? "M460" : "M425",
             montage: `Filtre Gasoil Haute Pression ${brand.name}`,
             price: isMB ? 29.90 : 21.90,
-            ref: isMB ? "ELG5460" : "ELG5425",
+            ref: isMB ? "M460" : "M425",
             inStockRis: !isMB,
             otherStores: isMB ? [{ storeId: "sgdb", qty: 4 }, { storeId: "thiais", qty: 3 }] : []
           }
         : null,
-      habitacle: { code: g === "bmw" ? "EKR7302" : "EKR7245", montage: `Charbon actif ${brand.name}`, price: 15.90, ref: g === "bmw" ? "EKR7302" : "EKR7245" },
-      antiErrorTip: `Vérifiez les dimensions (L × l × H) de l'ancien filtre au comptoir Ris-Orangis pour confirmer le montage exact sur ${brand.name} ${model.name}.`
+      habitacle: { code: g === "bmw" ? "HB302" : "HB245", montage: `Charbon actif ${brand.name}`, price: 15.90, ref: g === "bmw" ? "HB302" : "HB245" },
+      antiErrorTip: `Vérifiez les dimensions (L × l × H) de l'ancien filtre au comptoir Ris-Orangis pour confirmer le montage exact MISFAT sur ${brand.name} ${model.name}.`
     };
   }
 
   function getRecommendedFilters(brand, model, year, fuel, engine) {
     const isEV = fuel === "Électrique" || Boolean(engine.isElectric);
-    const kit = resolveMecafilterKit(brand, model, year, fuel, engine);
+    const kit = resolveMisfatKit(brand, model, year, fuel, engine);
     const items = [];
     const notices = [];
 
     if (isEV) {
       notices.push({
         type: "info",
-        title: "Véhicule 100% Électrique — Filtres MECAFILTER",
-        text: "Pas de filtre à huile, pas de filtre à air moteur ni de filtre à carburant. Seul le filtre d'habitacle MECAFILTER est à remplacer chaque année."
+        title: "Véhicule 100% Électrique — Filtres MISFAT",
+        text: "Pas de filtre à huile, pas de filtre à air moteur ni de filtre à carburant. Seul le filtre d'habitacle MISFAT est à remplacer chaque année."
       });
       items.push({
-        id: `meca-hab-${brand.id}`,
+        id: `misfat-hab-${brand.id}`,
         subcat: "habitacle",
         subcatLabel: "Filtre d'habitacle",
-        brand: "MECAFILTER",
-        title: `Filtre d'habitacle charbon actif MECAFILTER ${kit.habitacle.code} (${brand.name} ${model.name})`,
-        spec1Label: "Réf. MECAFILTER",
+        brand: "MISFAT",
+        title: `Filtre d'habitacle charbon actif MISFAT ${kit.habitacle.code} (${brand.name} ${model.name})`,
+        spec1Label: "Réf. MISFAT",
         spec1Val: kit.habitacle.code,
         spec2Label: "Montage",
         spec2Val: kit.habitacle.montage,
@@ -232,7 +242,7 @@ window.CARTER_PARTS_CATALOG = (function () {
         stockQty: 14,
         otherStores: [],
         iconType: "filter-cabin",
-        summary: "Filtration habitacle charbon actif MECAFILTER disponible à Carter-Cash Ris-Orangis."
+        summary: "Filtration habitacle charbon actif MISFAT disponible à Carter-Cash Ris-Orangis."
       });
       return { items, notices };
     }
@@ -240,18 +250,18 @@ window.CARTER_PARTS_CATALOG = (function () {
     if (kit.antiErrorTip) {
       notices.push({
         type: "info",
-        title: "Contrôle anti-erreur MECAFILTER (Ris-Orangis)",
+        title: "Contrôle anti-erreur MISFAT (Ris-Orangis)",
         text: kit.antiErrorTip
       });
     }
 
     items.push({
-      id: `meca-huile-${kit.huile.code}`,
+      id: `misfat-huile-${kit.huile.code}`,
       subcat: "huile",
       subcatLabel: "Filtre à huile",
-      brand: "MECAFILTER",
-      title: `Filtre à huile MECAFILTER ${kit.huile.code} (${brand.name} ${model.name} ${engine.displacement} ${fuel})`,
-      spec1Label: "Réf. MECAFILTER",
+      brand: "MISFAT",
+      title: `Filtre à huile MISFAT ${kit.huile.code} (${brand.name} ${model.name} ${engine.displacement} ${fuel})`,
+      spec1Label: "Réf. MISFAT",
       spec1Val: kit.huile.code,
       spec2Label: "Montage",
       spec2Val: kit.huile.montage,
@@ -263,16 +273,16 @@ window.CARTER_PARTS_CATALOG = (function () {
       stockQty: 18,
       otherStores: [],
       iconType: "filter-oil",
-      summary: `Filtre à huile MECAFILTER ${kit.huile.code} préconisé pour ${brand.name} ${model.name} (${year}).`
+      summary: `Filtre à huile MISFAT ${kit.huile.code} préconisé pour ${brand.name} ${model.name} (${year}).`
     });
 
     items.push({
-      id: `meca-air-${kit.air.code}`,
+      id: `misfat-air-${kit.air.code}`,
       subcat: "air",
       subcatLabel: "Filtre à air",
-      brand: "MECAFILTER",
-      title: `Filtre à air MECAFILTER ${kit.air.code} (${brand.name} ${model.name})`,
-      spec1Label: "Réf. MECAFILTER",
+      brand: "MISFAT",
+      title: `Filtre à air MISFAT ${kit.air.code} (${brand.name} ${model.name})`,
+      spec1Label: "Réf. MISFAT",
       spec1Val: kit.air.code,
       spec2Label: "Montage",
       spec2Val: kit.air.montage,
@@ -284,17 +294,17 @@ window.CARTER_PARTS_CATALOG = (function () {
       stockQty: 12,
       otherStores: [],
       iconType: "filter-air",
-      summary: `Filtre à air MECAFILTER ${kit.air.code} assurant une admission propre et protégeant le débitmètre.`
+      summary: `Filtre à air MISFAT ${kit.air.code} assurant une admission propre et protégeant le débitmètre.`
     });
 
     if (kit.carburant) {
       items.push({
-        id: `meca-carb-${kit.carburant.code}`,
+        id: `misfat-carb-${kit.carburant.code}`,
         subcat: "carburant",
         subcatLabel: "Filtre à carburant",
-        brand: "MECAFILTER",
-        title: `Filtre à carburant MECAFILTER ${kit.carburant.code} (${brand.name} ${model.name} ${fuel})`,
-        spec1Label: "Réf. MECAFILTER",
+        brand: "MISFAT",
+        title: `Filtre à carburant MISFAT ${kit.carburant.code} (${brand.name} ${model.name} ${fuel})`,
+        spec1Label: "Réf. MISFAT",
         spec1Val: kit.carburant.code,
         spec2Label: "Montage",
         spec2Val: kit.carburant.montage,
@@ -306,23 +316,23 @@ window.CARTER_PARTS_CATALOG = (function () {
         stockQty: kit.carburant.inStockRis === false ? 0 : 9,
         otherStores: resolveOtherStores(kit.carburant.otherStores),
         iconType: "filter-fuel",
-        summary: `Filtre à carburant MECAFILTER ${kit.carburant.code} protégeant la pompe et les injecteurs.`
+        summary: `Filtre à carburant MISFAT ${kit.carburant.code} protégeant la pompe et les injecteurs.`
       });
     } else {
       notices.push({
         type: "info",
         title: "Filtre à carburant (Essence / Hybride récent)",
-        text: "Sur cette motorisation essence/hybride, le filtre carburant est immergé dans le réservoir (intégré à la pompe) : pas de filtre externe MECAFILTER à remplacer."
+        text: "Sur cette motorisation essence/hybride, le filtre carburant est immergé dans le réservoir (intégré à la pompe) : pas de filtre externe MISFAT à remplacer."
       });
     }
 
     items.push({
-      id: `meca-hab-${kit.habitacle.code}`,
+      id: `misfat-hab-${kit.habitacle.code}`,
       subcat: "habitacle",
       subcatLabel: "Filtre d'habitacle",
-      brand: "MECAFILTER",
-      title: `Filtre d'habitacle charbon actif MECAFILTER ${kit.habitacle.code} (${brand.name} ${model.name})`,
-      spec1Label: "Réf. MECAFILTER",
+      brand: "MISFAT",
+      title: `Filtre d'habitacle charbon actif MISFAT ${kit.habitacle.code} (${brand.name} ${model.name})`,
+      spec1Label: "Réf. MISFAT",
       spec1Val: kit.habitacle.code,
       spec2Label: "Montage",
       spec2Val: kit.habitacle.montage,
@@ -334,7 +344,7 @@ window.CARTER_PARTS_CATALOG = (function () {
       stockQty: 16,
       otherStores: [],
       iconType: "filter-cabin",
-      summary: `Filtre d'habitacle charbon actif MECAFILTER ${kit.habitacle.code} anti-pollen et anti-odeurs.`
+      summary: `Filtre d'habitacle charbon actif MISFAT ${kit.habitacle.code} anti-pollen et anti-odeurs.`
     });
 
     return { items, notices };
@@ -359,8 +369,8 @@ window.CARTER_PARTS_CATALOG = (function () {
         id: "cool-ev-bsc",
         subcat: "ev",
         subcatLabel: "Spécial Électrique",
-        brand: "ARECA / EV",
-        title: `Liquide de refroidissement Basse Conductivité EV (Batterie HT ${brand.name}), 5 litres`,
+        brand: "ARECA",
+        title: `Liquide de refroidissement ARECA Basse Conductivité EV (Batterie HT ${brand.name}), 5 litres`,
         spec1Label: "Norme",
         spec1Val: "EV Low Conductivity / G12 Evo EV (-35°C)",
         spec2Label: "Couleur",
@@ -495,7 +505,7 @@ window.CARTER_PARTS_CATALOG = (function () {
         brand: "ARECA",
         title: `Liquide de refroidissement ARECA Organique OAT G12+ (-35°C, Rose, ${brand.name}), 5 litres`,
         spec1Label: "Norme",
-        spec1Val: "OAT G12+ / Paraflu Up / Ford WSS-M97B44-D",
+        spec1Val: "OAT G12+ / Ford WSS-M97B44-D / FIAT 9.55523",
         spec2Label: "Protection gel",
         spec2Val: "-35°C (Prêt à l'emploi)",
         spec3Label: "Couleur",

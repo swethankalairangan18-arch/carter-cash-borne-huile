@@ -5,6 +5,7 @@
 (function () {
   const DATA = window.CARTER_DATA;
   const PARTS = window.CARTER_PARTS_CATALOG;
+  const LOGOS = window.CARTER_BRAND_LOGOS;
 
   const state = {
     // Ouvre directement sur l'étape 1 (choix de la marque sans plaque)
@@ -502,7 +503,7 @@
       <div class="brand-grid">
         ${filteredBrands.map((b) => `
           <button type="button" class="brand-tile" data-brand="${b.id}">
-            <span class="brand-badge-emblem" style="background:${b.accent}">${b.name.slice(0, 2)}</span>
+            <span class="brand-badge-emblem logo-frame">${LOGOS ? LOGOS.getLogoSvg(b) : b.name.slice(0, 2)}</span>
             <span class="brand-tile-name">${b.name}</span>
             <span class="brand-tile-count">${b.models.length} modèles</span>
           </button>
@@ -707,20 +708,20 @@
 
     if (hasFap && !baseEngine.fap) {
       // L'utilisateur indique AVEC FAP sur un moteur par défaut sans FAP -> sécurise en Low SAPS FAP!
-      eng.allowedViscosities = eng.allowedViscosities.filter((v) => v !== "10W40" && v !== "15W40");
+      eng.allowedViscosities = eng.allowedViscosities.filter((v) => v !== "10W40");
       if (!eng.allowedViscosities.includes("5W30")) eng.allowedViscosities.unshift("5W30");
       ["low", "mid", "high", "vhigh"].forEach((k) => {
-        if (eng.recommendedByKm[k] === "10W40" || eng.recommendedByKm[k] === "15W40") {
+        if (eng.recommendedByKm[k] === "10W40") {
           eng.recommendedByKm[k] = "5W30";
         }
       });
       eng.oemNorm = eng.oemNorm.includes("C2") || eng.oemNorm.includes("C3") || eng.oemNorm.includes("C4")
         ? eng.oemNorm
         : `${eng.oemNorm} (ACEA C2/C3 FAP)`;
-      eng.adviceByKm.high = "Moteur > 150 000 km AVEC FAP : huile 5W30 C2/C3 (ou 5W40 C3) compatible FAP obligatoire pour ne pas colmater le filtre.";
-      eng.adviceByKm.vhigh = "Fort kilométrage AVEC FAP : restez impérativement sur une huile Low SAPS compatible FAP (jamais de 10W40/15W40).";
+      eng.adviceByKm.high = "Moteur 150 000 – 200 000 km AVEC FAP : huile 5W30 C2/C3 (ou 5W40 C3) compatible FAP obligatoire pour ne pas colmater le filtre.";
+      eng.adviceByKm.vhigh = "Plus de 200 000 km AVEC FAP : restez impérativement sur une huile Low SAPS compatible FAP (jamais de 10W40).";
     } else if (!hasFap && baseEngine.fap) {
-      // L'utilisateur indique SANS FAP -> 5W40 100% synthèse recommandée au-delà de 150 000 / 200 000 km (jamais 15W40!)
+      // L'utilisateur indique SANS FAP -> 5W40 100% synthèse recommandée au-delà de 150 000 / 200 000 km!
       if (!eng.allowedViscosities.includes("5W40")) eng.allowedViscosities.push("5W40");
       eng.recommendedByKm.high = "5W40";
       eng.recommendedByKm.vhigh = "5W40";
@@ -1745,9 +1746,11 @@
       }
     });
 
-    els.dismissPortraitBtn.addEventListener("click", () => {
-      document.body.classList.add("ignore-portrait");
-    });
+    if (els.dismissPortraitBtn) {
+      els.dismissPortraitBtn.addEventListener("click", () => {
+        document.body.classList.add("ignore-portrait");
+      });
+    }
 
     window.addEventListener("resize", updateRedScrollbar);
   }

@@ -59,15 +59,14 @@ window.CARTER_DATA = (function () {
     }
   ];
 
-  const VISCOSITIES = ["0W20", "0W30", "5W30", "5W40", "10W40", "15W40"];
+  const VISCOSITIES = ["0W20", "0W30", "5W30", "5W40", "10W40"];
 
   const VISCOSITY_RANK = {
     "0W20": 1,
     "0W30": 2,
     "5W30": 3,
     "5W40": 4,
-    "10W40": 5,
-    "15W40": 6
+    "10W40": 5
   };
 
   // Uniquement les huiles moteur EN STOCK au magasin Carter-Cash Ris-Orangis (91)
@@ -559,11 +558,11 @@ window.CARTER_DATA = (function () {
       inStock: true,
       stockQty: 48,
       mileageRange: [150000, 500000],
-      mileageLabel: "Anciens moteurs < 2003 (Sans FAP)",
+      mileageLabel: "Option anciens moteurs < 2000 (Sans FAP)",
       canStyle: "areca-silver",
       canBadge: "S3000",
       canSub: "10W40 A3/B4",
-      summary: "Premier prix semi-synthèse 10W40 réservé aux anciens moteurs essence/diesel sans FAP."
+      summary: "Premier prix semi-synthèse 10W40 (sur demande pour moteurs anciens sans FAP ; 5W40 reste préférée dès 2000)."
     },
     {
       id: "total-quartz-7000-10w40-5l",

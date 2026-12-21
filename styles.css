@@ -53,22 +53,9 @@ body {
   display: none !important;
 }
 
-/* Alerte orientation portrait sur mobile/tablette verticale */
+/* Alerte portrait désactivée : le site s'adapte nativement au téléphone portrait et paysage */
 .portrait-warning {
-  display: none;
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  background: rgba(20, 21, 24, 0.96);
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-}
-
-@media (orientation: portrait) and (max-width: 900px) {
-  body:not(.ignore-portrait) .portrait-warning {
-    display: flex;
-  }
+  display: none !important;
 }
 
 .portrait-card {
@@ -856,9 +843,9 @@ body {
 }
 
 .brand-badge-emblem {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -866,7 +853,54 @@ body {
   font-weight: 900;
   font-size: 14px;
   color: #ffffff;
-  box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.25), 0 2px 5px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.brand-badge-emblem.logo-frame {
+  background: transparent;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+}
+
+.brand-logo-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Finition visuelle premium (mêmes couleurs officielles Carter-Cash) */
+.brand-tile {
+  background: linear-gradient(180deg, #ffffff 0%, #e7eaef 100%);
+  border: 2px solid #b8bdc6;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.brand-tile:hover {
+  transform: translateY(-3px) scale(1.02);
+  border-color: var(--cc-red);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(212, 32, 39, 0.35);
+}
+
+.model-tile,
+.year-tile,
+.fuel-tile,
+.cylindree-card,
+.fap-choice-card {
+  background: linear-gradient(180deg, #ffffff 0%, #e7eaef 100%);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.oil-card {
+  border-radius: 8px;
+  border: 1.5px solid #c6cbd3;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.oil-card.is-recommended-km {
+  box-shadow: 0 0 0 2.5px var(--cc-green-bright), 0 10px 24px rgba(0, 0, 0, 0.48);
 }
 
 .brand-tile-name {
@@ -2582,7 +2616,13 @@ body {
 
 @media (max-width: 1120px) {
   .brand-grid {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .model-grid {
     grid-template-columns: repeat(4, 1fr);
+  }
+  .year-grid {
+    grid-template-columns: repeat(6, 1fr);
   }
   .mileage-control-bar {
     grid-template-columns: auto 1fr;
@@ -2592,5 +2632,365 @@ body {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
+  }
+}
+
+/* ==========================================================================
+   RESPONSIVE TÉLÉPHONE PORTRAIT (<= 768px) & TABLETTE PORTRAIT
+   ========================================================================== */
+@media (max-width: 768px) {
+  html,
+  body {
+    overflow: auto;
+    height: auto;
+    min-height: 100%;
+  }
+
+  .kiosk-shell {
+    width: 100%;
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+
+  .ipad-statusbar {
+    height: auto;
+    min-height: 26px;
+    padding: 4px 10px;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .status-pill,
+  .status-fs-btn {
+    display: none;
+  }
+
+  .kiosk-header {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  .header-left-group {
+    width: 100%;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .header-logo-right {
+    order: -1;
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .cc-logo-svg {
+    height: 44px;
+  }
+
+  .change-vehicle-btn {
+    padding: 5px 14px 5px 6px;
+    gap: 8px;
+  }
+
+  .car-search-circle {
+    width: 40px;
+    height: 40px;
+  }
+
+  .car-search-circle svg {
+    width: 34px;
+    height: 34px;
+  }
+
+  .change-vehicle-text {
+    font-size: 11.5px;
+  }
+
+  .vehicle-brand-name {
+    font-size: 20px;
+  }
+
+  .vehicle-model-name {
+    font-size: 15px;
+  }
+
+  .vehicle-engine-line {
+    font-size: 12.5px;
+    white-space: normal;
+  }
+
+  .kiosk-subnav {
+    height: auto;
+    padding: 0 8px 6px 8px;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .subnav-left-tabs {
+    height: 38px;
+  }
+
+  .tab-home {
+    width: 44px;
+  }
+
+  .tab-retour {
+    min-width: 108px;
+    font-size: 13.5px;
+    padding: 0 12px;
+  }
+
+  .subnav-title {
+    order: 3;
+    width: 100%;
+    text-align: center;
+    font-size: 13px;
+    padding-top: 2px;
+  }
+
+  .subnav-right {
+    height: 38px;
+    min-width: auto;
+  }
+
+  .tab-stock {
+    min-width: 82px;
+    padding: 2px 8px;
+  }
+
+  .kiosk-main {
+    overflow: visible;
+  }
+
+  .screen-selector {
+    padding: 10px 10px 16px 10px;
+    gap: 10px;
+  }
+
+  .selector-top-strip {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .stepper {
+    overflow-x: auto;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .selector-search-wrap {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .selector-body {
+    overflow: visible;
+  }
+
+  .brand-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .brand-tile {
+    padding: 10px 6px;
+  }
+
+  .model-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .year-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  .year-tile {
+    font-size: 16px;
+    padding: 12px 6px;
+  }
+
+  .fuel-grid,
+  .cylindree-grid,
+  .fap-choice-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .quick-presets-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    border-radius: 10px;
+    padding: 8px 10px;
+  }
+
+  .quick-chips {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Écran 2 : 4 Cases + Huiles / Filtres en mobile portrait */
+  .screen-oils {
+    padding: 8px 10px 16px 10px;
+    gap: 8px;
+  }
+
+  .category-cases-bar {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+
+  .cat-case-btn {
+    padding: 8px;
+  }
+
+  .cat-txt strong {
+    font-size: 11px;
+  }
+
+  .mileage-control-bar {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .km-presets {
+    flex-wrap: wrap;
+  }
+
+  .tier-reco-strip {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .sort-control-group {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .sort-buttons,
+  .format-buttons {
+    flex-wrap: wrap;
+  }
+
+  .oils-workspace {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .viscosity-sidebar {
+    width: 100%;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .visc-all-btn {
+    white-space: nowrap;
+    padding: 8px 10px;
+  }
+
+  .visc-list {
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+  }
+
+  .visc-tile {
+    min-width: 72px;
+    flex: 0 0 auto;
+    min-height: 46px;
+  }
+
+  .cards-track {
+    flex-direction: column;
+    overflow-x: visible;
+    overflow-y: visible;
+    gap: 12px;
+    padding: 0;
+  }
+
+  .oil-card {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .oil-title {
+    max-height: none;
+    -webkit-line-clamp: unset;
+  }
+
+  .kiosk-bottom-bar {
+    display: none;
+  }
+
+  .kiosk-modal {
+    max-height: 92vh;
+  }
+
+  .modal-oil-top {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+
+  .modal-specs-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   RESPONSIVE TÉLÉPHONE PAYSAGE (hauteur <= 540px)
+   ========================================================================== */
+@media (orientation: landscape) and (max-height: 540px) {
+  .ipad-statusbar {
+    height: 20px;
+    font-size: 10.5px;
+  }
+  .kiosk-header {
+    height: 64px;
+    padding: 0 10px;
+  }
+  .cc-logo-svg {
+    height: 44px;
+  }
+  .change-vehicle-btn {
+    padding: 4px 12px 4px 5px;
+  }
+  .car-search-circle {
+    width: 36px;
+    height: 36px;
+  }
+  .vehicle-brand-name {
+    font-size: 18px;
+  }
+  .vehicle-model-name {
+    font-size: 13.5px;
+  }
+  .vehicle-engine-line,
+  .vehicle-meta-line {
+    font-size: 11px;
+  }
+  .kiosk-subnav {
+    height: 34px;
+  }
+  .subnav-left-tabs,
+  .subnav-right {
+    height: 36px;
+  }
+  .brand-grid {
+    grid-template-columns: repeat(6, 1fr);
+  }
+  .oil-card {
+    width: 268px;
+    min-width: 268px;
   }
 }

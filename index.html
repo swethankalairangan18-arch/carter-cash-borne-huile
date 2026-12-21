@@ -7,20 +7,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=20261221" />
 </head>
 <body>
-  <!-- Alerte orientation portrait (pour forcer le format paysage sur tablette/mobile) -->
-  <div class="portrait-warning" aria-hidden="true">
-    <div class="portrait-card">
-      <div class="rotate-icon">📱↻</div>
-      <h2>Format Paysage Recommandé</h2>
-      <p>Tournez votre écran ou iPad à l'horizontale pour profiter de l'interface identique à la borne Carter-Cash.</p>
-      <button type="button" id="dismissPortraitBtn" class="btn-red-kiosk">Continuer quand même</button>
-    </div>
-  </div>
-
-  <!-- Conteneur Borne iPad Format Paysage -->
+  <!-- Conteneur Borne iPad Format Paysage & Mobile Responsive (Portrait / Paysage) -->
   <div class="kiosk-shell" id="kioskShell">
     <!-- Barre de statut iPad (identique à la photo) -->
     <div class="ipad-statusbar">
@@ -277,7 +267,7 @@
           <aside class="viscosity-sidebar" aria-label="Filtrer par viscosité d'huile">
             <button type="button" id="viscAllBtn" class="visc-all-btn active">Voir tout</button>
             <div class="visc-list" id="viscosityList">
-              <!-- Injecté par app.js : 0W20, 0W30, 5W30, 5W40, 10W40, 15W40 -->
+              <!-- Injecté par app.js : 0W20, 0W30, 5W30, 5W40, 10W40 -->
             </div>
           </aside>
 
@@ -327,9 +317,10 @@
     </div>
   </div>
 
-  <script src="vehicles_db.js"></script>
-  <script src="parts_catalog.js"></script>
-  <script src="data.js"></script>
-  <script src="app.js"></script>
+  <script src="brand_logos.js?v=20261221"></script>
+  <script src="vehicles_db.js?v=20261221"></script>
+  <script src="parts_catalog.js?v=20261221"></script>
+  <script src="data.js?v=20261221"></script>
+  <script src="app.js?v=20261221"></script>
 </body>
 </html>
